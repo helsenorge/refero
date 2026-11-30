@@ -1,3 +1,8 @@
+## 26.0.10
+
+- Fix: a copy (`cqf-expression`) or calculation of an open-choice question keeps free text as `valueString`. Before, the text of «Annet»
+  became `valueCoding: "<text>"`, which is not valid FHIR, since an open-choice answer is a Coding or a string.
+
 # 26.0.9
 
 - Fix: single-line text inputs and textareas no longer render inside a fieldset without a legend.

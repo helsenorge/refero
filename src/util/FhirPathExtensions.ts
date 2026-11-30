@@ -379,8 +379,15 @@ export class FhirPathExtensions {
         }
 
         case itemType.CHOICE:
-        case itemType.OPENCHOICE:
           itemAnswer.push(...result.map((x: Coding | Quantity): QuestionnaireResponseItemAnswer => ({ valueCoding: x })));
+          break;
+        case itemType.OPENCHOICE:
+          // An open-choice answer is a Coding or free text (FHIR R4), e.g. «Annet» with its text; the text stays a string.
+          itemAnswer.push(
+            ...result.map((x: Coding | string): QuestionnaireResponseItemAnswer =>
+              typeof x === 'string' ? { valueString: x } : { valueCoding: x }
+            )
+          );
           break;
         case itemType.ATTATCHMENT:
           itemAnswer.push(...result.map((x: Attachment): QuestionnaireResponseItemAnswer => ({ valueAttachment: x })));
