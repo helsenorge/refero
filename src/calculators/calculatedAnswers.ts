@@ -22,8 +22,20 @@ interface CalculatedAnswerUpdate {
 }
 
 /**
- * The answers from a calculation that differ from the response, one per response item. Items that are not enabled
- * keep their answer.
+ * Whether the item at the path is enabled: its own enableWhen and that of every item above it. In FHIR R4 what is
+ * under a disabled group is disabled too. Each condition is checked at its own level of the path, so it follows the
+ * repetition it is in.
+ */
+function isEnabledWithParents(questionnaire: Questionnaire, path: Path[], responseItems: QuestionnaireResponseItem[] | undefined): boolean {
+  return path.every((step, depth) => {
+    const item = getQuestionnaireDefinitionItem(step.linkId, questionnaire.item);
+    return !item?.enableWhen?.length || isEnableWhenEnabled(item.enableWhen, item.enableBehavior, path.slice(0, depth + 1), responseItems);
+  });
+}
+
+/**
+ * The answers from a calculation that differ from the response, one per response item. Items that are not enabled,
+ * by their own condition or one on an item above them, keep their answer.
  */
 export function getCalculatedAnswerUpdates(
   questionnaire: Questionnaire,
@@ -37,12 +49,7 @@ export function getCalculatedAnswerUpdates(
     const value = answerPad[linkId];
     const newAnswer = isQuestionnaireResponseItemAnswerArray(value) ? value : undefined;
     for (const itemAndPath of getResponseItemAndPathWithLinkId(linkId, questionnaireResponse)) {
-      if (
-        item.enableWhen &&
-        item.enableWhen.length > 0 &&
-        itemAndPath.path &&
-        !isEnableWhenEnabled(item.enableWhen, item.enableBehavior, itemAndPath.path, questionnaireResponse.item)
-      ) {
+      if (itemAndPath.path && !isEnabledWithParents(questionnaire, itemAndPath.path, questionnaireResponse.item)) {
         continue;
       }
       if (JSON.stringify(itemAndPath.item.answer ?? undefined) === JSON.stringify(newAnswer ?? undefined)) {
