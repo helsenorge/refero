@@ -30,6 +30,11 @@
 - Items nested under the answers of a repeating question with the extension are not supported, since refero shows the first answer's nested
   items under every answer. Use a repeating group for rows with details.
 
+## 26.0.10
+
+- Fix: a copy (`cqf-expression`) or calculation of an open-choice question keeps free text as `valueString`. Before, the text of «Annet»
+  became `valueCoding: "<text>"`, which is not valid FHIR, since an open-choice answer is a Coding or a string.
+
 # 26.0.9
 
 - Fix: single-line text inputs and textareas no longer render inside a fieldset without a legend.
