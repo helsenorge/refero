@@ -11,6 +11,8 @@ import { GTableHeader } from './gtable/GTableHeader';
 import { getDefaultSortFromGTableItem } from './gtable/sorting';
 import { getSortedOrder, getSortValues, getVisibleColumns } from './gtable/tableModel';
 
+import styles from './gtable.module.css';
+
 import GenerateQuestionnaireComponents, {
   type QuestionnaireComponentItemProps,
 } from '@/components/createQuestionnaire/GenerateQuestionnaireComponents';
@@ -133,6 +135,7 @@ const GTableView = ({ linkId, index, path, headerTag, pdf, isHelpVisible, setIsH
           <GenerateQuestionnaireComponents items={items} path={parentPath} pdf={pdf} renderContext={tableContext} />
         </TableBody>
       </HnTable>
+      <div className={styles.clearFloats} />
       {editable && <RenderRepeatButton item={item} index={rowCount - 1} path={lastPath} resources={resources} />}
       <br />
     </>

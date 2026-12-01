@@ -16,3 +16,7 @@
   vertical-align: top;
   white-space: nowrap;
 }
+
+.clearFloats {
+  clear: both;
+}
