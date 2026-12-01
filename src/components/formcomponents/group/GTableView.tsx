@@ -38,9 +38,10 @@ const NO_VALUES: string[] = [];
 const GTableView = ({ linkId, index, path, headerTag, pdf, isHelpVisible, setIsHelpVisible }: Props): React.JSX.Element | null => {
   const item = useAppSelector(state => findQuestionnaireItem(state, linkId));
   const { resources } = useExternalRenderContext();
-  // An old gtable (no row source, columns that copy from the whole response) is read-only too: what the person typed
-  // in a copy column would be overwritten by the next calculation.
-  const copiesColumns = !!item?.item?.some(question => !!getAnyCopyExtension(question));
+  // An old gtable (no row source, every column copies from the whole response) is read-only too: what the person typed
+  // in a copy column would be overwritten by the next calculation. A table the person fills in may have a copied column.
+  const questions = item?.item?.filter(child => child.type !== 'display' && child.type !== 'group') ?? [];
+  const copiesColumns = questions.length > 0 && questions.every(question => !!getAnyCopyExtension(question));
   const editable = !!item && !isItemCopyGroup(item) && !copiesColumns && !item.readOnly && !pdf;
 
   const parentPath = useMemo(() => (path ?? []).slice(0, -1), [path]);

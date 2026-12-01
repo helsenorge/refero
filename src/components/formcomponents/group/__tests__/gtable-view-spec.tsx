@@ -66,4 +66,27 @@ describe('gtable view', () => {
     const table = await screen.findByRole('table');
     expect(within(table).queryByRole('textbox')).not.toBeInTheDocument();
   });
+
+  it('keeps a table the person fills in editable when one of its columns copies', async () => {
+    await render({
+      resourceType: 'Questionnaire',
+      status: 'draft',
+      item: [
+        { linkId: 'navn', text: 'Navn', type: 'string' },
+        {
+          linkId: 'tabell',
+          text: 'Tabell',
+          type: 'group',
+          repeats: true,
+          extension: [gtable],
+          item: [
+            { linkId: 'tabell.kopi', text: 'Navn fra over', type: 'string', readOnly: true, extension: copyOf('navn') },
+            { linkId: 'tabell.merknad', text: 'Merknad', type: 'string' },
+          ],
+        },
+      ],
+    });
+    const table = await screen.findByRole('table');
+    expect(within(table).getByRole('textbox')).toBeInTheDocument();
+  });
 });
