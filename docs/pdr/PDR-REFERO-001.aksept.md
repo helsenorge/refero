@@ -21,7 +21,7 @@ Terms used below:
 ## K1: A group gets one repetition per selected item
 
 - **Gitt** the medicine data, and a repeating group `kopi` with `readOnly` true and the extension with expression
-  `%resource.repeat(item).where(linkId='medisin')`,
+  `%resource.descendants().where(linkId='medisin')`,
 - **når** the response is calculated,
 - **så** the response has two occurrences of `kopi`, in the same order as the two `medisin` occurrences.
 
@@ -65,7 +65,7 @@ Status: `test` Nivå: `grensesnitt`
 ## K6: Plain values give one repetition each
 
 - **Gitt** the medicine data, and a repeating readOnly group `navneliste` with the extension
-  `%resource.repeat(item).where(linkId='medisin.navn').answer.value` and a string child `navneliste.navn` with SDC calc `%row`,
+  `%resource.descendants().where(linkId='medisin.navn').answer.value` and a string child `navneliste.navn` with SDC calc `%row`,
 - **når** the response is calculated,
 - **så** `navneliste` has two occurrences with `navneliste.navn` "Paracet" and "Ibux".
 
@@ -73,7 +73,7 @@ Status: `test` Nivå: `grensesnitt`
 
 ## K7: An empty result gives no repetitions
 
-- **Gitt** K1, but with the expression `%resource.repeat(item).where(linkId='finnes-ikke')`,
+- **Gitt** K1, but with the expression `%resource.descendants().where(linkId='finnes-ikke')`,
 - **når** the response is calculated,
 - **så** the response has no occurrence of `kopi`.
 
@@ -82,7 +82,7 @@ Status: `test` Nivå: `grensesnitt`
 ## K8: A repeating question gets one answer per element, with its own details
 
 - **Gitt** the medicine data, and a repeating readOnly string question `alle-medisiner` with the extension
-  `%resource.repeat(item).where(linkId='medisin')`, SDC calc `%row.item.where(linkId='medisin.navn').answer.value`, and a nested string
+  `%resource.descendants().where(linkId='medisin')`, SDC calc `%row.item.where(linkId='medisin.navn').answer.value`, and a nested string
   question `alle-medisiner.dose` with SDC calc `%row.item.where(linkId='medisin.dose').answer.value`,
 - **når** the response is calculated,
 - **så** `alle-medisiner` has two answers, "Paracet" with nested `alle-medisiner.dose` "1 g", and "Ibux" with nested `alle-medisiner.dose`
@@ -93,9 +93,9 @@ Status: `test` Nivå: `grensesnitt`
 ## K9: A repeating question without its own calc uses the elements
 
 - **Gitt** the medicine data, and a repeating readOnly string question `navn-kopi` with the extension
-  `%resource.repeat(item).where(linkId='medisin.navn')` and no calc,
+  `%resource.descendants().where(linkId='medisin.navn')` and no calc,
 - **når** the response is calculated,
-- **så** `navn-kopi` has the answers "Paracet" and "Ibux"; with the expression `%resource.repeat(item).where(linkId='medisin')` instead
+- **så** `navn-kopi` has the answers "Paracet" and "Ibux"; with the expression `%resource.descendants().where(linkId='medisin')` instead
   (groups, which have no answer) it has no answers.
 
 Status: `test` Nivå: `grensesnitt`
@@ -119,8 +119,8 @@ Status: `test` Nivå: `brukerflate`
 ## K12: SDC calc works outside repetitions
 
 - **Gitt** a decimal question `sum` with SDC calc
-  `%resource.repeat(item).where(linkId='a').answer.value + %resource.repeat(item).where(linkId='b').answer.value`, and decimal questions `a`
-  = 2 and `b` = 3,
+  `%resource.descendants().where(linkId='a').answer.value + %resource.descendants().where(linkId='b').answer.value`, and decimal questions
+  `a` = 2 and `b` = 3,
 - **når** `b` is changed to 5,
 - **så** `sum` is 5 before the change and 7 after it. If `sum` also has an sdf calc, the SDC calc decides the value.
 
@@ -159,3 +159,4 @@ Status: `test` Nivå: `grensesnitt`
 | ---------- | -------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | 2026-11-25 | Reuben Ringdal | First version                                                                                                          |
 | 2026-12-01 | Reuben Ringdal | K13: an old gtable goes to the new table and shows one row until the form is migrated; the old table is no longer used |
+| 2026-12-01 | Reuben Ringdal | Terms and criteria select with `descendants()`, not `repeat(item)`, which drops equal source occurrences               |

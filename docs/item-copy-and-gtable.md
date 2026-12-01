@@ -8,7 +8,7 @@ element its expression returns. This is the row source:
 ```json
 {
   "url": "http://helsenorge.no/fhir/StructureDefinition/sdf-item-repetition-context",
-  "valueExpression": { "name": "row", "language": "text/fhirpath", "expression": "%resource.repeat(item).where(linkId='medisin')" }
+  "valueExpression": { "name": "row", "language": "text/fhirpath", "expression": "%resource.descendants().where(linkId='medisin')" }
 }
 ```
 

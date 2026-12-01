@@ -13,7 +13,7 @@ import {
   withOccurrences,
 } from './fixtures';
 
-const SUM_EXPRESSION = "%resource.repeat(item).where(linkId='a').answer.value + %resource.repeat(item).where(linkId='b').answer.value";
+const SUM_EXPRESSION = "%resource.descendants().where(linkId='a').answer.value + %resource.descendants().where(linkId='b').answer.value";
 
 const sumQuestionnaire = (sumExtensions: Extension[]): Questionnaire =>
   questionnaireOf(

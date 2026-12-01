@@ -8,6 +8,9 @@
 The expression is evaluated against the QuestionnaireResponse and may return any collection. The item gets one repetition per element, in
 the order returned, and is kept up to date as the response changes. The person filling in the form cannot add or delete repetitions.
 
+Select the source with `descendants()`, for example `%resource.descendants().where(linkId='medisin')`, not `repeat(item)`. FHIRPath's
+`repeat()` drops elements equal to one it has already found, so source occurrences with the same answers would become one repetition.
+
 For each repetition, the variable named by `Expression.name` is set to that repetition's element. It is visible to every expression on
 descendant items (and to `calculatedExpression` on the item itself), as with SDC's `itemPopulationContext`.
 
@@ -38,7 +41,7 @@ as 'readOnly'"). refero does not make them read-only on its own: `readOnly` is s
   "extension": [
     {
       "url": "http://helsenorge.no/fhir/StructureDefinition/sdf-item-repetition-context",
-      "valueExpression": { "name": "row", "language": "text/fhirpath", "expression": "%resource.repeat(item).where(linkId='medisin')" }
+      "valueExpression": { "name": "row", "language": "text/fhirpath", "expression": "%resource.descendants().where(linkId='medisin')" }
     }
   ],
   "item": [
