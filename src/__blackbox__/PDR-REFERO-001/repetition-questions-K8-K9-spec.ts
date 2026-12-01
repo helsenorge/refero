@@ -58,7 +58,7 @@ describe('PDR-REFERO-001 K9: a repeating question without its own calc uses the 
   it('K9 (PDR-REFERO-001): equivalence class, selected questions with answers give navn-kopi the answers Paracet and Ibux', async () => {
     const q = questionnaireOf(
       medisinItem(),
-      repeatingReadOnlyString('navn-kopi', [repetitionContext("%resource.repeat(item).where(linkId='medisin.navn')")])
+      repeatingReadOnlyString('navn-kopi', [repetitionContext("%resource.descendants().where(linkId='medisin.navn')")])
     );
     const response = await calculateWithMedisin(q);
 

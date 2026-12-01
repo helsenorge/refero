@@ -20,7 +20,7 @@ export const CQF_EXPRESSION_URL = 'http://hl7.org/fhir/StructureDefinition/cqf-e
 export const ITEM_CONTROL_URL = 'http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl';
 export const ITEM_CONTROL_SYSTEM = 'http://hl7.org/fhir/ValueSet/questionnaire-item-control';
 
-export const ALL_MEDISIN = "%resource.repeat(item).where(linkId='medisin')";
+export const ALL_MEDISIN = "%resource.descendants().where(linkId='medisin')";
 export const ROW_NAVN = "%row.item.where(linkId='medisin.navn').answer.value";
 export const ROW_DOSE = "%row.item.where(linkId='medisin.dose').answer.value";
 

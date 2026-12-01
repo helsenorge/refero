@@ -141,7 +141,7 @@ describe('PDR-REFERO-001 K6: plain values give one repetition each', () => {
       medisinItem(),
       kopiGroup({
         linkId: 'navneliste',
-        extension: [repetitionContext("%resource.repeat(item).where(linkId='medisin.navn').answer.value")],
+        extension: [repetitionContext("%resource.descendants().where(linkId='medisin.navn').answer.value")],
         children: [stringItem('navneliste.navn', 'Navn', [sdcCalc('%row')])],
       })
     );
@@ -166,7 +166,7 @@ describe('PDR-REFERO-001 K7: an empty result gives no repetitions', () => {
   it('K7 (PDR-REFERO-001): boundary value, an expression that selects nothing leaves no kopi occurrence in the response', async () => {
     const q = questionnaireOf(
       medisinItem(),
-      kopiGroup({ extension: [repetitionContext("%resource.repeat(item).where(linkId='finnes-ikke')")] })
+      kopiGroup({ extension: [repetitionContext("%resource.descendants().where(linkId='finnes-ikke')")] })
     );
     const response = await calculateWithMedisin(q);
 
