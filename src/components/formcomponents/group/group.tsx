@@ -36,7 +36,7 @@ export const Group = (props: Props): React.JSX.Element | null => {
   }
 
   function renderContent(): React.JSX.Element | null {
-    // gtable as a view of the group itself; old gtables (no row source on the group) go to the table components.
+    // Every gtable is a view of the group itself; an old gtable (no row source) is one row until the form is migrated.
     if (isGTableView(item)) {
       return <GTableView {...props} isHelpVisible={isHelpVisible} setIsHelpVisible={setIsHelpVisible} />;
     }

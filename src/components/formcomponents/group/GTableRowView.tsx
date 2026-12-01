@@ -31,13 +31,18 @@ const GTableRowView = ({ linkId, path, index, pdf, renderContext }: Questionnair
       {renderContext.Columns.map(columnLinkId => {
         const question = item?.item?.find(child => child.linkId === columnLinkId);
         return (
-          <TableCell key={columnLinkId} testId={`${columnLinkId}-${index}`} className={styles.cell}>
+          <TableCell
+            key={columnLinkId}
+            testId={`${columnLinkId}-${index}`}
+            className={styles.cell}
+            dataLabel={question?.text ?? columnLinkId}
+          >
             {question && <GenerateQuestionnaireComponents items={[question]} path={path} pdf={pdf} renderContext={rowContext} />}
           </TableCell>
         );
       })}
       {renderContext.Deletable && (
-        <TableCell className={styles.rowButtons}>
+        <TableCell className={styles.rowButtons} dataLabel={resources?.tableActions ?? 'Handlinger'}>
           <RenderDeleteButton item={item} path={path} index={index} screenReaderSuffix={rowLabel} />
         </TableCell>
       )}

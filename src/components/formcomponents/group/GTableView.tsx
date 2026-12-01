@@ -2,7 +2,7 @@ import { useMemo, useState, type Dispatch } from 'react';
 
 import { shallowEqual } from 'react-redux';
 
-import { TableBody, Table as HnTable, SortDirection } from '@helsenorge/designsystem-react/components/Table';
+import { TableBody, Table as HnTable, SortDirection, simpleConfig } from '@helsenorge/designsystem-react/components/Table';
 
 import commonStyles from '../common-styles.module.css';
 import RenderRepeatButton from '../repeat/RenderRepeatButton';
@@ -17,7 +17,7 @@ import GenerateQuestionnaireComponents, {
 import { useExternalRenderContext } from '@/context/externalRender/useExternalRender';
 import { useAppSelector } from '@/reducers';
 import { findQuestionnaireItem, getFlatMapResponseItemsForItemSelector, getResponseItemsSelector } from '@/reducers/selectors';
-import { isItemCopyGroup } from '@/util/extension';
+import { getAnyCopyExtension, isItemCopyGroup } from '@/util/extension';
 import { shouldRenderDeleteButton, type Path } from '@/util/refero-core';
 import { createTableRenderContext } from '@/util/renderContext';
 
@@ -38,7 +38,10 @@ const NO_VALUES: string[] = [];
 const GTableView = ({ linkId, index, path, headerTag, pdf, isHelpVisible, setIsHelpVisible }: Props): React.JSX.Element | null => {
   const item = useAppSelector(state => findQuestionnaireItem(state, linkId));
   const { resources } = useExternalRenderContext();
-  const editable = !!item && !isItemCopyGroup(item) && !item.readOnly && !pdf;
+  // An old gtable (no row source, columns that copy from the whole response) is read-only too: what the person typed
+  // in a copy column would be overwritten by the next calculation.
+  const copiesColumns = !!item?.item?.some(question => !!getAnyCopyExtension(question));
+  const editable = !!item && !isItemCopyGroup(item) && !copiesColumns && !item.readOnly && !pdf;
 
   const parentPath = useMemo(() => (path ?? []).slice(0, -1), [path]);
   const firstOccurrencePath = useMemo<Path[]>(() => [...parentPath, { linkId, index: 0 }], [parentPath, linkId]);
@@ -114,7 +117,9 @@ const GTableView = ({ linkId, index, path, headerTag, pdf, isHelpVisible, setIsH
         className={`page_refero__table__gtable${editable ? ' page_refero__table__gtable--editable' : ''}`}
         testId="gtable"
         aria-label={tableName}
-        breakpointConfig={{ breakpoint: 'xl', variant: 'horizontalscroll', fallbackVariant: 'horizontalscroll' }}
+        // The design system's simple layout: on wide screens the table may overflow the content column, centred, as the old
+        // gtable did; on small screens each row becomes label and value pairs, with the column header as each cell's label.
+        breakpointConfig={simpleConfig}
         scrollAriaLabel={tableName}
       >
         {editable ? (
