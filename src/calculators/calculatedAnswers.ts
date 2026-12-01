@@ -8,7 +8,7 @@ import type {
 } from 'fhir/r4';
 
 import { pruneEmptyAnswers } from '@/calculators/runEnableWhen_new';
-import { isEnableWhenEnabled } from '@/util/isEnableWhenEnabled';
+import { isEnabledWithParents } from '@/util/isEnableWhenEnabled';
 import { getQuestionnaireDefinitionItem, getResponseItemAndPathWithLinkId, type Path } from '@/util/refero-core';
 import { isQuestionnaireResponseItemAnswerArray } from '@/util/typeguards';
 import { runCalculators } from '@/workers/helpers';
@@ -22,20 +22,8 @@ interface CalculatedAnswerUpdate {
 }
 
 /**
- * Whether the item at the path is enabled: its own enableWhen and that of every item above it. In FHIR R4 what is
- * under a disabled group is disabled too. Each condition is checked at its own level of the path, so it follows the
- * repetition it is in.
- */
-function isEnabledWithParents(questionnaire: Questionnaire, path: Path[], responseItems: QuestionnaireResponseItem[] | undefined): boolean {
-  return path.every((step, depth) => {
-    const item = getQuestionnaireDefinitionItem(step.linkId, questionnaire.item);
-    return !item?.enableWhen?.length || isEnableWhenEnabled(item.enableWhen, item.enableBehavior, path.slice(0, depth + 1), responseItems);
-  });
-}
-
-/**
- * The answers from a calculation that differ from the response, one per response item. Items that are not enabled,
- * by their own condition or one on an item above them, keep their answer.
+ * The answers from a calculation that differ from the response, one per response item. Items that are not enabled
+ * keep their answer.
  */
 export function getCalculatedAnswerUpdates(
   questionnaire: Questionnaire,

@@ -1,7 +1,13 @@
-import type { QuestionnaireItemEnableWhen, QuestionnaireResponseItem } from 'fhir/r4';
+import type { Questionnaire, QuestionnaireItemEnableWhen, QuestionnaireResponseItem } from 'fhir/r4';
 
 import { QuestionnaireItemEnableBehaviorCodes } from '@/types/fhirEnums';
-import { enableWhenMatchesAnswer, getQuestionnaireResponseItemWithLinkid, isInGroupContext, type Path } from '@/util/refero-core';
+import {
+  enableWhenMatchesAnswer,
+  getQuestionnaireDefinitionItem,
+  getQuestionnaireResponseItemWithLinkid,
+  isInGroupContext,
+  type Path,
+} from '@/util/refero-core';
 
 // Kept free of React and the store, so code that builds a QuestionnaireResponse outside a component can use it.
 export function isEnableWhenEnabled(
@@ -32,4 +38,15 @@ export function isEnableWhenEnabled(
   return enableBehavior === QuestionnaireItemEnableBehaviorCodes.ALL
     ? enableMatches.every(x => x === true)
     : enableMatches.some(x => x === true);
+}
+
+export function isEnabledWithParents(
+  questionnaire: Questionnaire,
+  path: Path[],
+  responseItems: QuestionnaireResponseItem[] | undefined
+): boolean {
+  return path.every((step, depth) => {
+    const item = getQuestionnaireDefinitionItem(step.linkId, questionnaire.item);
+    return !item?.enableWhen?.length || isEnableWhenEnabled(item.enableWhen, item.enableBehavior, path.slice(0, depth + 1), responseItems);
+  });
 }

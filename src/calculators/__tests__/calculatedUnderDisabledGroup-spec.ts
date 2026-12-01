@@ -4,10 +4,6 @@ import { setSkjemaDefinitionAction } from '@/actions/form';
 import { runCalculatorsAction, runEnableWhenAction } from '@/actions/thunks';
 import { store as createStore } from '@/reducers';
 
-// A calculated question that enableWhen turns off has no answer, also when the condition sits on a group above it
-// (FHIR R4: what is under a disabled group is disabled too). Before, only the question's own condition was checked,
-// so the calculation wrote the value back after the enableWhen reset had removed it.
-
 const VIS = [{ question: 'vis', operator: '=' as const, answerBoolean: true }];
 const dobbelt = (extra: Partial<QuestionnaireItem> = {}): QuestionnaireItem => ({
   linkId: 'dobbelt',
