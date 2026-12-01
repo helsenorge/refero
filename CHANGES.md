@@ -28,7 +28,8 @@
   person answers inside a repetition is not supported, since the repetitions are rebuilt. See `docs/sdf-item-repetition-context.md`.
 - SDC `calculatedExpression` (`http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression`, `valueExpression`) is
   read everywhere, next to `sdf-calculatedExpression`. When an item has both, the SDC one is used.
-- A `cqf-expression` on a group no longer does anything; groups have no answer. `cqf-expression` value copy on questions works as before.
+- A `cqf-expression` on a group no longer does anything; groups have no answer. `cqf-expression` value copy on questions works as before,
+  and is also read in the `valueExpression` form (the one R4 defines), not only `valueString`.
 - The date limits `sdf-minvalue` and `sdf-maxvalue` are evaluated against the question, not the response, so they cannot use the repetition
   variable.
 - Items nested under the answers of a repeating question with the extension are not supported, since refero shows the first answer's nested

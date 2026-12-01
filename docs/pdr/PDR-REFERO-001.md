@@ -36,7 +36,9 @@ What weighs most: one value per repetition, so answers never move to another row
 - Skjemabygger support for the new extension and SDC `calculatedExpression` (separate task).
 - Publishing the extension in the sdf profile.
 - Migrating the gtable forms, and deleting the old gtable code (no form reaches it since 2026-12-01).
-- Changing `cqf-expression` value copy on questions outside repetitions.
+- Changing `cqf-expression` value copy on questions outside repetitions. Note (Reuben Ringdal, 2026-12-01): a copy is now also read in the
+  `valueExpression` form, the one R4 defines, everywhere, not only in repetitions. No form uses that form today (0 of 212 files with
+  `cqf-expression` in Skjemadefinisjoner), so no existing form changes.
 
 ## Solution, from the user's side
 
