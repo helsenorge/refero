@@ -22,7 +22,7 @@ import {
   getExtension,
   getSublabelExtensionValue,
   getHyperlinkExtensionValue,
-  getCopyExtension,
+  getAnyCopyExtension,
   getSublabelTextExtensionValue,
   isItemCopyTarget,
 } from './extension';
@@ -79,8 +79,9 @@ export function isRepeat(item?: QuestionnaireItem): boolean {
   return false;
 }
 
+/** Whether the item copies another answer (cqf-expression), in the valueString or the valueExpression form. */
 export function isDataReceiver(item?: QuestionnaireItem): boolean {
-  return getCopyExtension(item) !== undefined;
+  return getAnyCopyExtension(item) !== undefined;
 }
 
 export function isHiddenItem(item?: QuestionnaireItem): boolean | undefined {
