@@ -53,5 +53,6 @@ as a column. A table without rows is not shown.
 Sorting: no default sorting. `TableOrderingColum` and `TableOrderingFunctions` set a default; the person can sort a read-only table by
 clicking a header. Values are compared raw (dates, times and numbers as such).
 
-An old gtable (no row source on the group, columns that read flat lists from the whole response) is still rendered by
-`group/table/tables/gtable` until the forms are migrated.
+Every gtable goes to `GTableView`. An old gtable (no row source on the group, columns that read flat lists from the whole response) is shown
+as one row, its own occurrence, with the copied lists in the cells, until the form is migrated. The old renderer in
+`group/table/tables/gtable` is no longer reached and is deleted once the forms are migrated.

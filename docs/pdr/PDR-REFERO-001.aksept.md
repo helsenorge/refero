@@ -131,7 +131,8 @@ Status: `test` Nivå: `grensesnitt`
 - **Gitt** a group with itemControl `gtable` and the setup from K1, and a second gtable group without the extension whose columns are
   questions with `cqf-expression` copying lists from the whole response,
 - **når** the form is shown,
-- **så** the first is a table with one row per `kopi` occurrence, and the second is shown as it was before this change.
+- **så** both are shown by the new table: the first with one row per `kopi` occurrence, the second with one row (its own occurrence) whose
+  cells hold the copied lists.
 
 Status: `test` Nivå: `brukerflate`
 
@@ -154,6 +155,7 @@ Status: `test` Nivå: `grensesnitt`
 
 ## Changelog
 
-| Date       | Who            | Change        |
-| ---------- | -------------- | ------------- |
-| 2026-11-25 | Reuben Ringdal | First version |
+| Date       | Who            | Change                                                                                                                 |
+| ---------- | -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-25 | Reuben Ringdal | First version                                                                                                          |
+| 2026-12-01 | Reuben Ringdal | K13: an old gtable goes to the new table and shows one row until the form is migrated; the old table is no longer used |

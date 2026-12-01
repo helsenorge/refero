@@ -29,14 +29,13 @@ Form authors who build tables and lists from answers given earlier in the form, 
 
 The acceptance criteria are in [PDR-REFERO-001.aksept.md](PDR-REFERO-001.aksept.md).
 
-What weighs most: one value per repetition, so answers never move to another row (K3, K8), and the old gtables keep working while the forms
-are migrated (K13).
+What weighs most: one value per repetition, so answers never move to another row (K3, K8), and every gtable is shown by the new table (K13).
 
 ## Non-goals
 
 - Skjemabygger support for the new extension and SDC `calculatedExpression` (separate task).
 - Publishing the extension in the sdf profile.
-- Migrating the gtable forms, and removing the old gtable code.
+- Migrating the gtable forms, and deleting the old gtable code (no form reaches it since 2026-12-01).
 - Changing `cqf-expression` value copy on questions outside repetitions.
 
 ## Solution, from the user's side
@@ -58,8 +57,9 @@ Decisions (Reuben Ringdal, 2026-11-25):
 - Without `readOnly` the extension is ignored.
 - refero reads SDC `calculatedExpression` everywhere. If an item has both SDC and sdf `calculatedExpression`, SDC wins.
 - The unreleased `cqf-expression` row source on groups is dropped.
-- A gtable group goes to the new table when it has the extension, or repeats without copy expressions on its children; otherwise to the old
-  table.
+- Every gtable group goes to the new table. An old gtable (no row source, columns that copy flat lists) shows its own occurrence as one row,
+  with the copied lists in the cells, until the form is migrated; the old table is no longer used (Reuben Ringdal, 2026-12-01). This
+  replaces the decision of 2026-11-25 to keep the old table for old gtables.
 - The content of a repetition is calculated: every question under the item gets its value from an expression. Answers the person gives
   inside a repetition are not supported; such a question is asked where the data is entered. Questions with a `calculatedExpression` should
   be `readOnly` (SDC); refero does not force it, since R4 sets `readOnly` per item. Skjemabygger checks both. Keeping per-row answers tied

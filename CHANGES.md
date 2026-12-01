@@ -11,8 +11,9 @@
 - Behaviour change: a gtable without a sort code is no longer sorted on screen. The rows keep the order of the response, as in the PDF. A
   sort code (`TableOrderingColum`, `TableOrderingFunctions`) still sorts, and the person can sort by clicking a column header. Dates, times
   and numbers are sorted as such in the new table.
-- Old gtables (no row source on the group, columns that copy flat lists from the whole response) are drawn as before, apart from the
-  sorting.
+- Behaviour change: every gtable is shown by the new table. An old gtable (no row source on the group, columns that copy flat lists from the
+  whole response) shows one row with the copied lists in its cells, until the form is migrated to `sdf-item-repetition-context`. The old
+  table is no longer used.
 
 ## 26.1.0
 

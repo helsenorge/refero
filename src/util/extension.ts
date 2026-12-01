@@ -307,21 +307,13 @@ export function isItemCopyGroup(item?: QuestionnaireItem): boolean {
 }
 
 /**
- * An old gtable: no row source on the group, and its columns read flat lists from the whole response with copy
- * expressions. It is still rendered by the table components until the forms are migrated.
- */
-export function isLegacyGTable(item?: QuestionnaireItem): boolean {
-  return (
-    getCodingTextTableValues(item).includes('gtable') && !isItemCopyGroup(item) && !!item?.item?.some(child => !!getAnyCopyExtension(child))
-  );
-}
-
-/**
- * A repeating group shown as a gtable: one row per occurrence, its questions are the columns. The occurrences either
- * come from sdf-item-repetition-context (read-only) or are filled in by the person (editable cells).
+ * A group with itemControl gtable, shown as a table: one row per occurrence of the group, its questions are the
+ * columns. The occurrences come from sdf-item-repetition-context (read-only) or are filled in by the person
+ * (editable cells). Every gtable is shown this way; an old gtable (no row source, columns that copy flat lists from
+ * the whole response) is one row until the form is migrated.
  */
 export function isGTableView(item?: QuestionnaireItem): boolean {
-  return item?.type === 'group' && !!item.repeats && getCodingTextTableValues(item).includes('gtable') && !isLegacyGTable(item);
+  return item?.type === 'group' && getCodingTextTableValues(item).includes('gtable');
 }
 
 /**

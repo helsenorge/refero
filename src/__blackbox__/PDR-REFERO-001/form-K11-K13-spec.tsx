@@ -118,14 +118,11 @@ describe('PDR-REFERO-001 K13: a gtable goes to the right table', () => {
     expect(bodyRows(tableWithHeader('Navn (kopi)'))).toHaveLength(3);
   });
 
-  it('K13 (PDR-REFERO-001): the gtable without the extension is shown as before, columns Navn and Dose with one row per copied element', async () => {
+  it('K13 (PDR-REFERO-001): the gtable without the extension is shown by the new table, one row whose cells hold the copied lists', async () => {
     await showForm(twoGtables());
     const table = tableWithHeader('Navn (oversikt)');
 
     expect(headers(table)).toEqual(['Navn (oversikt)', 'Dose (oversikt)']);
-    expect(bodyRows(table)).toEqual([
-      ['Paracet', '1 g'],
-      ['Ibux', '400 mg'],
-    ]);
+    expect(bodyRows(table)).toEqual([['Paracet, Ibux', '1 g, 400 mg']]);
   });
 });
