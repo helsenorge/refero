@@ -8,7 +8,7 @@ import type {
 } from 'fhir/r4';
 
 import { pruneEmptyAnswers } from '@/calculators/runEnableWhen_new';
-import { isEnableWhenEnabled } from '@/util/isEnableWhenEnabled';
+import { isEnabledWithParents } from '@/util/isEnableWhenEnabled';
 import { getQuestionnaireDefinitionItem, getResponseItemAndPathWithLinkId, type Path } from '@/util/refero-core';
 import { isQuestionnaireResponseItemAnswerArray } from '@/util/typeguards';
 import { runCalculators } from '@/workers/helpers';
@@ -37,12 +37,7 @@ export function getCalculatedAnswerUpdates(
     const value = answerPad[linkId];
     const newAnswer = isQuestionnaireResponseItemAnswerArray(value) ? value : undefined;
     for (const itemAndPath of getResponseItemAndPathWithLinkId(linkId, questionnaireResponse)) {
-      if (
-        item.enableWhen &&
-        item.enableWhen.length > 0 &&
-        itemAndPath.path &&
-        !isEnableWhenEnabled(item.enableWhen, item.enableBehavior, itemAndPath.path, questionnaireResponse.item)
-      ) {
+      if (itemAndPath.path && !isEnabledWithParents(questionnaire, itemAndPath.path, questionnaireResponse.item)) {
         continue;
       }
       if (JSON.stringify(itemAndPath.item.answer ?? undefined) === JSON.stringify(newAnswer ?? undefined)) {

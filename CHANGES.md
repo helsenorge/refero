@@ -1,3 +1,9 @@
+## 26.0.11
+
+- Fix: a calculated or copied question under a group that `enableWhen` turns off has no answer. Before, only the question's own condition
+  was checked, so the calculation wrote the value back after the reset had removed it, and the hidden value was submitted. The condition of
+  every item above the question is now checked, per repetition.
+
 ## 26.0.10
 
 - Fix: a copy (`cqf-expression`) or calculation of an open-choice question keeps free text as `valueString`. Before, the text of «Annet»
