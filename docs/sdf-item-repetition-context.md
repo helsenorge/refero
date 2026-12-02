@@ -15,9 +15,10 @@ For each repetition, the variable named by `Expression.name` is set to that repe
 descendant items (and to `calculatedExpression` on the item itself), as with SDC's `itemPopulationContext`.
 
 - **Repeating group:** one group occurrence per element. The children get their values from their own expressions.
-- **Repeating question:** one answer per element. The value comes from the question's own `calculatedExpression`, evaluated once per
-  element; without one, an element that is a value or an answered question item is used as it is, and other elements are skipped. Items
-  nested under the answers are not supported: refero cannot yet show them per answer. Use a repeating group for repetitions with details.
+- **Repeating question:** one item per element, each with one answer, as for a question the person repeats. The value comes from the
+  question's own `calculatedExpression`, evaluated once per element; without one, an element that is a value or an answered question item is
+  used as it is. An element without a value gives an empty item, so the rows line up. Items nested under the answer are calculated per item,
+  but showing them in the form is not tested yet. Use a repeating group for repetitions with details.
 
 Values are set with SDC `calculatedExpression` or `sdf-calculatedExpression`. If both are on one item, SDC wins.
 
