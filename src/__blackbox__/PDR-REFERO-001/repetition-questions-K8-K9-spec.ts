@@ -7,6 +7,7 @@ import {
   answersOf,
   calculateWithMedisin,
   medisinItem,
+  occurrencesOf,
   questionnaireOf,
   repetitionContext,
   sdcCalc,
@@ -23,7 +24,7 @@ const repeatingReadOnlyString = (linkId: string, extension: Extension[], item?: 
   ...(item ? { item } : {}),
 });
 
-describe('PDR-REFERO-001 K8: a repeating question gets one answer per element, with its own details', () => {
+describe('PDR-REFERO-001 K8: a repeating question gets one item per element, with its own details', () => {
   const q = (): ReturnType<typeof questionnaireOf> =>
     questionnaireOf(
       medisinItem(),
@@ -34,17 +35,18 @@ describe('PDR-REFERO-001 K8: a repeating question gets one answer per element, w
       )
     );
 
-  it('K8 (PDR-REFERO-001): alle-medisiner has the two answers Paracet and Ibux', async () => {
+  it('K8 (PDR-REFERO-001): alle-medisiner has two items, Paracet and Ibux, with one answer each', async () => {
     const response = await calculateWithMedisin(q());
+    const items = occurrencesOf(response.item, 'alle-medisiner');
 
-    expect(stringsOf(response.item, 'alle-medisiner')).toEqual(['Paracet', 'Ibux']);
+    expect(items.map(item => item.answer?.map(a => a.valueString))).toEqual([['Paracet'], ['Ibux']]);
   });
 
-  it('K8 (PDR-REFERO-001): each answer carries its own nested alle-medisiner.dose, 1 g under Paracet and 400 mg under Ibux, not both', async () => {
+  it('K8 (PDR-REFERO-001): each item carries its own nested alle-medisiner.dose, 1 g under Paracet and 400 mg under Ibux, not both', async () => {
     const response = await calculateWithMedisin(q());
-    const answers = answersOf(response.item, 'alle-medisiner').map(a => ({
-      value: a.valueString,
-      dose: stringsOf(a.item, 'alle-medisiner.dose'),
+    const answers = occurrencesOf(response.item, 'alle-medisiner').map(item => ({
+      value: item.answer?.[0]?.valueString,
+      dose: stringsOf(item.answer?.[0]?.item, 'alle-medisiner.dose'),
     }));
 
     expect(answers).toEqual([
@@ -55,20 +57,21 @@ describe('PDR-REFERO-001 K8: a repeating question gets one answer per element, w
 });
 
 describe('PDR-REFERO-001 K9: a repeating question without its own calc uses the elements', () => {
-  it('K9 (PDR-REFERO-001): equivalence class, selected questions with answers give navn-kopi the answers Paracet and Ibux', async () => {
+  it('K9 (PDR-REFERO-001): equivalence class, selected questions with answers give navn-kopi two items, Paracet and Ibux', async () => {
     const q = questionnaireOf(
       medisinItem(),
       repeatingReadOnlyString('navn-kopi', [repetitionContext("%resource.descendants().where(linkId='medisin.navn')")])
     );
     const response = await calculateWithMedisin(q);
 
-    expect(stringsOf(response.item, 'navn-kopi')).toEqual(['Paracet', 'Ibux']);
+    expect(occurrencesOf(response.item, 'navn-kopi').map(item => item.answer?.map(a => a.valueString))).toEqual([['Paracet'], ['Ibux']]);
   });
 
-  it('K9 (PDR-REFERO-001): equivalence class, selected groups have no answer, so navn-kopi gets no answers', async () => {
+  it('K9 (PDR-REFERO-001): equivalence class, selected groups have no answer, so navn-kopi gets one empty item per group', async () => {
     const q = questionnaireOf(medisinItem(), repeatingReadOnlyString('navn-kopi', [repetitionContext(ALL_MEDISIN)]));
     const response = await calculateWithMedisin(q);
 
+    expect(occurrencesOf(response.item, 'navn-kopi')).toHaveLength(2);
     expect(answersOf(response.item, 'navn-kopi')).toEqual([]);
   });
 });

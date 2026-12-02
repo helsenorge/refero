@@ -17,6 +17,10 @@
 - Behaviour change: every gtable is shown by the new table. An old gtable (no row source on the group, columns that copy flat lists from the
   whole response) shows one row with the copied lists in its cells, until the form is migrated to `sdf-item-repetition-context`. The old
   table is no longer used.
+- Behaviour change: a repeating question with `sdf-item-repetition-context` gets one item per element, each with one answer, as a group gets
+  one occurrence per element and as refero writes a question the person repeats. Before, it got one item with one answer per element, which
+  HN-Skjema rejects when the form is sent («Skjemaet inneholder ugyldige tegn eller verdier»). An element without a value gives an empty
+  item, so the rows still line up.
 
 ## 26.1.0
 

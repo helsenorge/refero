@@ -79,14 +79,14 @@ Status: `test` Nivå: `grensesnitt`
 
 Status: `test` Nivå: `grensesnitt`
 
-## K8: A repeating question gets one answer per element, with its own details
+## K8: A repeating question gets one item per element, with its own details
 
 - **Gitt** the medicine data, and a repeating readOnly string question `alle-medisiner` with the extension
   `%resource.descendants().where(linkId='medisin')`, SDC calc `%row.item.where(linkId='medisin.navn').answer.value`, and a nested string
   question `alle-medisiner.dose` with SDC calc `%row.item.where(linkId='medisin.dose').answer.value`,
 - **når** the response is calculated,
-- **så** `alle-medisiner` has two answers, "Paracet" with nested `alle-medisiner.dose` "1 g", and "Ibux" with nested `alle-medisiner.dose`
-  "400 mg".
+- **så** `alle-medisiner` has two items with one answer each, "Paracet" with nested `alle-medisiner.dose` "1 g", and "Ibux" with nested
+  `alle-medisiner.dose` "400 mg".
 
 Status: `test` Nivå: `grensesnitt`
 
@@ -95,8 +95,8 @@ Status: `test` Nivå: `grensesnitt`
 - **Gitt** the medicine data, and a repeating readOnly string question `navn-kopi` with the extension
   `%resource.descendants().where(linkId='medisin.navn')` and no calc,
 - **når** the response is calculated,
-- **så** `navn-kopi` has the answers "Paracet" and "Ibux"; with the expression `%resource.descendants().where(linkId='medisin')` instead
-  (groups, which have no answer) it has no answers.
+- **så** `navn-kopi` has two items, "Paracet" and "Ibux"; with the expression `%resource.descendants().where(linkId='medisin')` instead
+  (groups, which have no answer) it has two empty items.
 
 Status: `test` Nivå: `grensesnitt`
 

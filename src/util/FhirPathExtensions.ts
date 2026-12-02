@@ -480,11 +480,6 @@ export class FhirPathExtensions {
     return hasValue ? answer : undefined;
   }
 
-  /**
-   * A group gets one occurrence per element, with fresh children whose expressions see the element through the
-   * variable. A repeating question gets one item with one answer per element; the items nested under each answer
-   * see that answer's element.
-   */
   private buildCopiedOccurrences(
     qItem: QuestionnaireItem,
     selected: SelectedItems,
@@ -503,21 +498,17 @@ export class FhirPathExtensions {
         ? withoutDisabledAnswers(qItem.item, traverseItems(qItem.item, qItem.item.map(emptyResponseItem), rowEnvVars), response)
         : undefined;
 
-    if (qItem.type === itemType.GROUP) {
-      return selected.rowValues.map(rowValue => {
-        const children = childrenFor({ ...envVars, [variableName]: rowValue });
-        return { ...occurrence, ...(children && { item: children }) };
-      });
-    }
-
-    const answers = selected.rowValues.flatMap(rowValue => {
+    return selected.rowValues.map(rowValue => {
       const rowEnvVars = { ...envVars, [variableName]: rowValue };
+      if (qItem.type === itemType.GROUP) {
+        const children = childrenFor(rowEnvVars);
+        return { ...occurrence, ...(children && { item: children }) };
+      }
       const answer = this.answerForElement(qItem, variableName, response, rowEnvVars);
-      if (!answer) return [];
+      if (!answer) return occurrence;
       const children = childrenFor(rowEnvVars);
-      return [{ ...answer, ...(children && { item: children }) }];
+      return { ...occurrence, answer: [{ ...answer, ...(children && { item: children }) }] };
     });
-    return [answers.length > 0 ? { ...occurrence, answer: answers } : occurrence];
   }
 
   public hasFhirPaths(): boolean {

@@ -86,10 +86,9 @@ describe('Item copy (sdf-item-repetition-context)', () => {
     ]);
   });
 
-  it('gives a repeating question one answer per answered element, in one item', () => {
+  it('gives a repeating question one item per element, with one answer, and an empty item for an element without a value', () => {
     const copy = run().itemCopies.find(c => c.linkId === 's5');
-    expect(copy?.items).toHaveLength(1);
-    expect(copy?.items[0].answer?.map(a => a.valueInteger)).toEqual([1, 3, 4]);
+    expect(copy?.items.map(item => item.answer?.map(a => a.valueInteger))).toEqual([[1], undefined, [3], [4]]);
   });
 
   it('uses a repeating question as row source for a copied group', () => {
@@ -104,12 +103,12 @@ describe('Item copy (sdf-item-repetition-context)', () => {
     ]);
   });
 
-  it('gives each answer of a repeating question its own nested children, and skips an element without a value', () => {
+  it('gives each item of a repeating question its own nested children, and an element without a value an empty item', () => {
     const copy = run().itemCopies.find(c => c.linkId === 's9');
-    expect(copy?.items).toHaveLength(1);
-    expect(copy?.items[0].answer?.map(a => [a.valueString, a.item?.[0]?.answer?.[0]?.valueInteger])).toEqual([
-      ['Paracet', 500],
-      ['Ibux', undefined],
+    expect(copy?.items.map(item => item.answer?.map(a => [a.valueString, a.item?.[0]?.answer?.[0]?.valueInteger]))).toEqual([
+      [['Paracet', 500]],
+      [['Ibux', undefined]],
+      undefined,
     ]);
   });
 
@@ -182,12 +181,12 @@ describe('Item copy with the engine kept between calculations', () => {
     expect(runCalculators({ questionnaire, questionnaireResponse: structuredClone(changed) })).toEqual(fresh(structuredClone(changed)));
   });
 
-  it('leaves a repeating question without answers when its source empties, and stays in step with a fresh engine', () => {
+  it('leaves a repeating question without items when its source empties, and stays in step with a fresh engine', () => {
     runCalculators({ questionnaire, questionnaireResponse: responseWithGaps() });
     const changed = responseWithGaps();
     changed.item![5] = { linkId: 'kilde2' };
     const result = runCalculators({ questionnaire, questionnaireResponse: structuredClone(changed) });
-    expect(result.itemCopies.find(copy => copy.linkId === 's5')?.items).toEqual([{ linkId: 's5', text: expect.any(String) }]);
+    expect(result.itemCopies.find(copy => copy.linkId === 's5')?.items).toEqual([]);
     expect(result).toEqual(fresh(structuredClone(changed)));
   });
 });
