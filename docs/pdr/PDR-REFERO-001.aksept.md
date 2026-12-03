@@ -45,11 +45,13 @@ Status: `test` Nivå: `grensesnitt`
 
 Status: `test` Nivå: `grensesnitt`
 
-## K4: sdf calc in a repetition reads its own row
+## K4: SDC calc in a repetition reads its own row, sdf calc does not
 
-- **Gitt** K1, where `kopi` has a string child `kopi.dose` with sdf calc `%row.item.where(linkId='medisin.dose').answer.value`,
+- **Gitt** K1, where `kopi` has a string child `kopi.dose` with SDC calc `%row.item.where(linkId='medisin.dose').answer.value`, and an
+  integer child `kopi.lengde` with sdf calc `%row.item.where(linkId='medisin.dose').answer.value.length()`,
 - **når** the response is calculated,
-- **så** the two `kopi` occurrences have `kopi.dose` "1 g" and "400 mg".
+- **så** the two `kopi` occurrences have `kopi.dose` "1 g" and "400 mg", and `kopi.lengde` has no answer: sdf calc is evaluated without
+  variables, as in HN-Skjema (changed from sdf calc reading the row, Reuben Ringdal, 2026-12-03).
 
 Status: `test` Nivå: `grensesnitt`
 

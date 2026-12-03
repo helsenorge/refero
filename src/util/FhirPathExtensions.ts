@@ -23,6 +23,7 @@ import {
   getAnyCopyExtension,
   getCalculatedExpressionExtension,
   getCopyExpressionText,
+  getItemControlExtensionValue,
   getItemCopyVariableName,
   getQuestionnaireUnitExtensionValue,
   getRepetitionContextExtension,
@@ -48,6 +49,20 @@ import { isQuantity } from './typeguards';
 import { getDecimalValue } from '.';
 
 import { Extensions } from '@/constants/extensions';
+import { OPEN_CHOICE_ID } from '@/constants/index';
+import itemControlConstants from '@/constants/itemcontrol';
+
+/**
+ * The answers a calculated value may give the item (FHIR R4 Questionnaire.item.repeats): all for a checkbox or a
+ * repeating item, otherwise the first. For open-choice the «Annet» coding is left out first, since the free text is
+ * the answer.
+ */
+function answersTheItemHolds(qItem: QuestionnaireItem, answers: QuestionnaireResponseItemAnswer[]): QuestionnaireResponseItemAnswer[] {
+  const isCheckbox = getItemControlExtensionValue(qItem)?.some(coding => coding.code === itemControlConstants.CHECKBOX) ?? false;
+  if (qItem.repeats || isCheckbox) return answers;
+  const candidates = qItem.type === itemType.OPENCHOICE ? answers.filter(answer => answer.valueCoding?.code !== OPEN_CHOICE_ID) : answers;
+  return candidates.slice(0, 1);
+}
 
 export interface AnswerPad {
   [linkId: string]: number | undefined | string | Coding | boolean | Coding[] | Quantity | QuestionnaireResponseItemAnswer[] | null;
@@ -627,11 +642,13 @@ export class FhirPathExtensions {
   ): EvaluatedExpression => {
     const expression = this.getExpressionText(expressionExtension);
     if (expression) {
+      // sdf-calculatedExpression is evaluated without variables, as in HN-Skjema.
+      const isSdfCalculated = expressionExtension.url === Extensions.CALCULATED_EXPRESSION_URL;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result: any[] = evaluateOnPrivateCopy(
         expression,
         this.getEvaluationCopy(response),
-        { ...this.getEnvVars(), ...envVars },
+        { ...this.getEnvVars(), ...(isSdfCalculated ? {} : envVars) },
         qItem.linkId
       );
       if (isResponseItemList(result)) {
@@ -705,10 +722,15 @@ export class FhirPathExtensions {
         default:
           break;
       }
-      const qrItemAnswer = itemAnswer.map((x: QuestionnaireResponseItemAnswer, index: number) => ({
-        ...(x && { ...x }),
-        ...(qrItem?.[0]?.answer?.[index]?.item && { item: qrItem?.[0]?.answer?.[index]?.item }),
-      }));
+      const isCalculated =
+        expressionExtension.url === Extensions.SDC_CALCULATED_EXPRESSION_URL ||
+        expressionExtension.url === Extensions.CALCULATED_EXPRESSION_URL;
+      const qrItemAnswer = (isCalculated ? answersTheItemHolds(qItem, itemAnswer) : itemAnswer).map(
+        (x: QuestionnaireResponseItemAnswer, index: number) => ({
+          ...(x && { ...x }),
+          ...(qrItem?.[0]?.answer?.[index]?.item && { item: qrItem?.[0]?.answer?.[index]?.item }),
+        })
+      );
       if (qrItemAnswer.length === 0) {
         const omitted = result.length > 0 && (qItem.type === itemType.DECIMAL || qItem.type === itemType.INTEGER);
         if (!qrItem?.[0]?.answer) {
