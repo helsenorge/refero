@@ -118,6 +118,7 @@ describe('PDR-REFERO-001 K4: SDC calc in a repetition reads its own row, sdf cal
         children: [
           stringItem('kopi.dose', 'Dose (kopi)', [sdcCalc(ROW_DOSE)]),
           { linkId: 'kopi.lengde', type: 'integer', text: 'Lengde', extension: [sdfCalc(`${ROW_DOSE}.length()`)] },
+          { linkId: 'kopi.antall', type: 'integer', text: 'Antall', extension: [sdfCalc(`${ALL_MEDISIN}.count()`)] },
         ],
       })
     );
@@ -132,6 +133,8 @@ describe('PDR-REFERO-001 K4: SDC calc in a repetition reads its own row, sdf cal
     const response = await calculateWithMedisin(q());
 
     expect(answersOf(response.item, 'kopi.lengde')).toEqual([]);
+    // Control: an sdf calc in the same row that does not use the row is evaluated.
+    expect(answersOf(response.item, 'kopi.antall').map(a => a.valueInteger)).toEqual([2, 2]);
   });
 });
 

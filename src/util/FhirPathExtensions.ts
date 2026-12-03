@@ -651,8 +651,10 @@ export class FhirPathExtensions {
         { ...this.getEnvVars(), ...(isSdfCalculated ? {} : envVars) },
         qItem.linkId
       );
+      const isCalculated = isSdfCalculated || expressionExtension.url === Extensions.SDC_CALCULATED_EXPRESSION_URL;
       if (isResponseItemList(result)) {
-        const answers = toPlainItems(result).flatMap(answersWithoutNestedItems);
+        const copied = toPlainItems(result).flatMap(answersWithoutNestedItems);
+        const answers = isCalculated ? answersTheItemHolds(qItem, copied) : copied;
         return { answers: answers.length > 0 ? answers : null, omitted: false };
       }
       // Inside a repetition the first occurrence in the whole response belongs to another one, so nested items
@@ -722,9 +724,6 @@ export class FhirPathExtensions {
         default:
           break;
       }
-      const isCalculated =
-        expressionExtension.url === Extensions.SDC_CALCULATED_EXPRESSION_URL ||
-        expressionExtension.url === Extensions.CALCULATED_EXPRESSION_URL;
       const qrItemAnswer = (isCalculated ? answersTheItemHolds(qItem, itemAnswer) : itemAnswer).map(
         (x: QuestionnaireResponseItemAnswer, index: number) => ({
           ...(x && { ...x }),
