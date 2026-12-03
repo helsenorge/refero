@@ -488,8 +488,6 @@ export class FhirPathExtensions {
       valueExpression: { language: 'text/fhirpath', expression: `%${variableName}` },
     };
     const [answer] = firstAnswer(qItem, this.computeExpression(qItem, expressionExtension, response, rowEnvVars).answers ?? []);
-    // An answer without a value (only nested items, or a value that is undefined) means the element is not
-    // answered, and its item stays empty.
     const hasValue = Object.entries(answer ?? {}).some(([key, value]) => key.startsWith('value') && value !== undefined);
     return hasValue ? answer : undefined;
   }
