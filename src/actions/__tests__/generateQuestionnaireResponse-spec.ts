@@ -174,7 +174,6 @@ describe('evaluateCalculatedExpressions and expressions on display items', () =>
     ],
   });
 
-  // sdf-calculatedExpression is a calculated number, as in HN-Skjema: on other item types it is not evaluated.
   describe.each([
     ['cqf-expression', COPY, false],
     ['sdf-calculatedExpression', CALCULATED, true],

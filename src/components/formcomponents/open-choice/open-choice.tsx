@@ -53,14 +53,8 @@ export const OpenChoice = (props: OpenChoiceProps): React.JSX.Element | null => 
 
   const getOpenValue = useCallback(
     (answerList?: QuestionnaireResponseItemAnswer[] | QuestionnaireResponseItemAnswer): string | undefined => {
-      if (Array.isArray(answerList)) {
-        for (const el of answerList) {
-          if (el.valueString) {
-            return el.valueString;
-          }
-        }
-      }
-      return undefined;
+      const answers = Array.isArray(answerList) ? answerList : answerList ? [answerList] : [];
+      return answers.find(el => el.valueString)?.valueString;
     },
     []
   );
@@ -89,7 +83,7 @@ export const OpenChoice = (props: OpenChoiceProps): React.JSX.Element | null => 
       return getDataReceiverValue(answer)?.join(', ') || '';
     }
     if (!value) {
-      return resources?.ikkeBesvart || '';
+      return getOpenValue(answer) || resources?.ikkeBesvart || '';
     }
 
     const displayValues = value

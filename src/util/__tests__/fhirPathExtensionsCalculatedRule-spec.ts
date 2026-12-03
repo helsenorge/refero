@@ -4,10 +4,6 @@ import type { Questionnaire, QuestionnaireItem, QuestionnaireResponse, Questionn
 
 import { FhirPathExtensions } from '../FhirPathExtensions';
 
-// A calculated value gives as many answers as the item may hold (FHIR R4 Questionnaire.item.repeats): all values for a
-// checkbox or a repeating item, otherwise the first. For open-choice the «Annet» coding is dropped, since the free text
-// is the answer. sdf-calculatedExpression is a number only, evaluated without variables, as in HN-Skjema.
-
 const SDC = 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression';
 const SDF = 'http://ehelse.no/fhir/StructureDefinition/sdf-calculatedExpression';
 const ITEM_CONTROL = 'http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl';
@@ -77,6 +73,57 @@ describe('SDC calculatedExpression gives as many answers as the item may hold', 
   it('an open-choice checkbox gets all values, «Annet» and its text included', () => {
     const answer = [{ valueCoding: LAV }, { valueCoding: OTHER }, { valueString: 'Svært høy' }];
     expect(calculated({ type: 'open-choice', extension: [checkbox, sdc(SOURCE)] }, answer)).toEqual(answer);
+  });
+});
+
+describe('a repeating open-choice with a row source gets one answer per row', () => {
+  const answersPerRow = (control: QuestionnaireItem['extension']): (QuestionnaireResponseItemAnswer[] | undefined)[] => {
+    const q: Questionnaire = {
+      resourceType: 'Questionnaire',
+      status: 'draft',
+      item: [
+        {
+          linkId: 'rad',
+          text: 'Rad',
+          type: 'group',
+          repeats: true,
+          item: [{ linkId: 'rad.niva', text: 'Nivå', type: 'open-choice', extension: [checkbox] }],
+        },
+        {
+          linkId: 'per-rad',
+          text: 'Per rad',
+          type: 'open-choice',
+          repeats: true,
+          readOnly: true,
+          extension: [
+            ...(control ?? []),
+            {
+              url: REPETITION_CONTEXT,
+              valueExpression: { name: 'row', language: 'text/fhirpath', expression: "%resource.descendants().where(linkId='rad')" },
+            },
+            sdc("%row.item.where(linkId='rad.niva').answer.value"),
+          ],
+        },
+      ],
+    };
+    const qr: QuestionnaireResponse = {
+      resourceType: 'QuestionnaireResponse',
+      status: 'in-progress',
+      item: [
+        { linkId: 'rad', item: [{ linkId: 'rad.niva', answer: [{ valueCoding: LAV }] }] },
+        { linkId: 'rad', item: [{ linkId: 'rad.niva', answer: [{ valueCoding: OTHER }, { valueString: 'Svært høy' }] }] },
+      ],
+    };
+    const items = new FhirPathExtensions(q).evaluateAllExpressions(qr).item?.filter(i => i.linkId === 'per-rad') ?? [];
+    return items.map(item => item.answer);
+  };
+
+  it('a row with «Annet» gives the free text, not the «Annet» coding', () => {
+    expect(answersPerRow([])).toEqual([[{ valueCoding: LAV }], [{ valueString: 'Svært høy' }]]);
+  });
+
+  it('also when the item is a checkbox', () => {
+    expect(answersPerRow([checkbox])).toEqual([[{ valueCoding: LAV }], [{ valueString: 'Svært høy' }]]);
   });
 });
 
