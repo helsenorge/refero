@@ -12,7 +12,8 @@ Select the source with `descendants()`, for example `%resource.descendants().whe
 `repeat()` drops elements equal to one it has already found, so source occurrences with the same answers would become one repetition.
 
 For each repetition, the variable named by `Expression.name` is set to that repetition's element. It is visible to every expression on
-descendant items (and to `calculatedExpression` on the item itself), as with SDC's `itemPopulationContext`.
+descendant items (and to `calculatedExpression` on the item itself), as with SDC's `itemPopulationContext`, except
+`sdf-calculatedExpression`, which HN-Skjema evaluates without variables.
 
 - **Repeating group:** one group occurrence per element. The children get their values from their own expressions.
 - **Repeating question:** one item per element, each with one answer, as for a question the person repeats. The value comes from the
@@ -20,7 +21,9 @@ descendant items (and to `calculatedExpression` on the item itself), as with SDC
   used as it is. An element without a value gives an empty item, so the rows line up. Items nested under the answer are calculated per item,
   but showing them in the form is not tested yet. Use a repeating group for repetitions with details.
 
-Values are set with SDC `calculatedExpression` or `sdf-calculatedExpression`. If both are on one item, SDC wins.
+Values are set with SDC `calculatedExpression`. `sdf-calculatedExpression` is a calculated number only (`integer`, `decimal`, `quantity`)
+and cannot read the variable. A calculated value gives as many answers as the item may hold (FHIR R4 `repeats`): all for a checkbox or a
+repeating item, otherwise the first; for open-choice the «Annet» coding is left out, since the free text is the answer.
 
 ## Content of a repetition is calculated
 

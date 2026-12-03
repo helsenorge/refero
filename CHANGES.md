@@ -1,5 +1,11 @@
 ## 26.2.0
 
+- Behaviour change: calculated values follow HN-Skjema and FHIR R4. `sdf-calculatedExpression` is a calculated number: it is only evaluated
+  on `integer`, `decimal` and `quantity` items, and without variables such as `%row`; on other items it does nothing. SDC
+  `calculatedExpression` is unchanged and works on every item type. A calculated value gives all answers to a checkbox or a repeating item,
+  and only the first to other items; for open-choice the «Annet» coding is left out, so the free text is the answer. Before, refero wrote
+  every value, which HN-Skjema cut to one when the form was sent. Of 950 forms in Skjemadefinisjoner, none use `sdf-calculatedExpression` on
+  other item types.
 - A group with `itemControl` `gtable` that repeats is shown as a table: one row per occurrence, one column per question. The rows can be
   copied (a group with a row source, see 26.1.0), which are read-only and can be sorted, or filled in by the person, with a button to add a
   row and a delete button per row. Each cell is the question's own component, so `hidden`, `enableWhen`, validation and value formatting

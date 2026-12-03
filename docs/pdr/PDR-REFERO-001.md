@@ -43,9 +43,9 @@ What weighs most: one value per repetition, so answers never move to another row
 ## Solution, from the user's side
 
 A repeating group or question gets `sdf-item-repetition-context`. Its expression selects what the repetitions are made from, and
-`Expression.name` names the variable each repetition sees. The children get their values with `calculatedExpression` (SDC or sdf), and every
-expression under the item can read the variable. The item must be `readOnly`; the person cannot add or delete repetitions. See
-[sdf-item-repetition-context](../sdf-item-repetition-context.md).
+`Expression.name` names the variable each repetition sees. The children get their values with SDC `calculatedExpression`, and every
+expression under the item can read the variable, except `sdf-calculatedExpression`. The item must be `readOnly`; the person cannot add or
+delete repetitions. See [sdf-item-repetition-context](../sdf-item-repetition-context.md).
 
 Decisions (Reuben Ringdal, 2026-11-25):
 
@@ -57,7 +57,10 @@ Decisions (Reuben Ringdal, 2026-11-25):
   question were not supported, since refero rendered every answer's nested items as the first answer's (Reuben Ringdal, 2026-11-25). With
   one answer per item that no longer applies to the data; showing them in the form is not tested yet, so a repeating group is used for
   details.
-- The variable is visible to all expressions on descendant items.
+- The variable is visible to all expressions on descendant items, except `sdf-calculatedExpression`.
+- Calculated values follow HN-Skjema and FHIR R4 (Reuben Ringdal, 2026-12-03). `sdf-calculatedExpression` is a number: it only counts on
+  `integer`, `decimal` and `quantity`, and is evaluated without variables. A calculated value gives all answers to a checkbox or a repeating
+  item, otherwise the first; for open-choice the «Annet» coding is left out, since in R4 the free text is the answer.
 - Without `readOnly` the extension is ignored.
 - refero reads SDC `calculatedExpression` everywhere. If an item has both SDC and sdf `calculatedExpression`, SDC wins.
 - The unreleased `cqf-expression` row source on groups is dropped.

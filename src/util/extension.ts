@@ -245,11 +245,17 @@ export function getQuestionnaireHiddenExtensionValue(item?: QuestionnaireItem): 
   return questionnaireHiddenExtension.valueBoolean;
 }
 
-/** SDC calculatedExpression (valueExpression) when present, otherwise sdf-calculatedExpression (valueString). */
+/**
+ * SDC calculatedExpression (valueExpression) when present, otherwise sdf-calculatedExpression (valueString). The sdf one
+ * is a calculated number, as in HN-Skjema, so it only counts on integer, decimal and quantity items.
+ */
 export function getCalculatedExpressionExtension(item?: QuestionnaireItem): Extension | undefined {
   const sdcExtension = getExtension(Extensions.SDC_CALCULATED_EXPRESSION_URL, item);
   if (sdcExtension?.valueExpression?.expression) {
     return sdcExtension;
+  }
+  if (item?.type !== itemType.INTEGER && item?.type !== itemType.DECIMAL && item?.type !== itemType.QUANTITY) {
+    return;
   }
   const calculatedExpressionExtension = getExtension(Extensions.CALCULATED_EXPRESSION_URL, item);
   if (

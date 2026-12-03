@@ -174,19 +174,21 @@ describe('evaluateCalculatedExpressions and expressions on display items', () =>
     ],
   });
 
+  // sdf-calculatedExpression is a calculated number, as in HN-Skjema: on other item types it is not evaluated.
   describe.each([
-    ['cqf-expression', COPY],
-    ['sdf-calculatedExpression', CALCULATED],
-  ])('with %s', (_name, url) => {
+    ['cqf-expression', COPY, false],
+    ['sdf-calculatedExpression', CALCULATED, true],
+  ])('with %s', (_name, url, numbersOnly) => {
     it.each([
       ['string', SOURCE_STRING, { valueString: 'Ola' }],
       ['integer', `${SOURCE_STRING}.length()`, { valueInteger: 3 }],
       ['boolean', `${SOURCE_STRING}.exists()`, { valueBoolean: true }],
       ['choice', SOURCE_CODING, { valueCoding: coding }],
-    ])('Should still give a %s item an answer at startup', (type, expression, expected) => {
+    ])('Should give a %s item its calculated answer at startup when the extension counts on it', (type, expression, expected) => {
       const result = evaluateCalculatedExpressions(questionnaireWithTarget(type, url, expression), answeredResponse());
+      const calculates = !numbersOnly || type === 'integer';
 
-      expect(result.item?.[2].answer).toEqual([expected]);
+      expect(result.item?.[2].answer).toEqual(calculates ? [expected] : undefined);
     });
 
     it('Should not give a display item an answer at startup, since display items cannot have answers in FHIR R4', () => {

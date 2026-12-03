@@ -12,10 +12,11 @@ element its expression returns. This is the row source:
 }
 ```
 
-The questions in the group get their value with `calculatedExpression` (SDC or sdf) from their own row, through the variable the expression
-names: `%row.item.where(linkId='medisin.dose').answer.value`. A missing answer gives an empty question in that row, so answers never move to
+The questions in the group get their value with SDC `calculatedExpression` from their own row, through the variable the expression names:
+`%row.item.where(linkId='medisin.dose').answer.value`. A missing answer gives an empty question in that row, so answers never move to
 another row. Rows can be filtered in the row source with `where(...)`. Every expression the calculator evaluates under the item sees the
-variable; the date limits (`sdf-minvalue`, `sdf-maxvalue`) do not, since they are evaluated against the question.
+variable, except `sdf-calculatedExpression`, which is a number evaluated without variables, as in HN-Skjema. The date limits
+(`sdf-minvalue`, `sdf-maxvalue`) do not see it either, since they are evaluated against the question.
 
 Not supported: items nested under the answers of a repeating question with the extension. The form renders the nested items of all answers
 as one list and resolves each to the first answer (`createPathForItem` gives a non-repeating child no index, and the selectors gather the

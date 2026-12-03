@@ -5,6 +5,7 @@ import {
   MEDICINE_DATA,
   ROW_DOSE,
   ROW_NAVN,
+  answersOf,
   calculate,
   calculateWithMedisin,
   childStrings,
@@ -108,15 +109,32 @@ describe('PDR-REFERO-001 K3: SDC calc in a repetition reads its own row', () => 
   });
 });
 
-describe('PDR-REFERO-001 K4: sdf calc in a repetition reads its own row', () => {
-  it('K4 (PDR-REFERO-001): each kopi gets the dose of its own medisin, 1 g and 400 mg, not the list of both', async () => {
-    const q = questionnaireOf(
+describe('PDR-REFERO-001 K4: SDC calc in a repetition reads its own row, sdf calc does not', () => {
+  const q = (): ReturnType<typeof questionnaireOf> =>
+    questionnaireOf(
       medisinItem(),
-      kopiGroup({ extension: [repetitionContext(ALL_MEDISIN)], children: [stringItem('kopi.dose', 'Dose (kopi)', [sdfCalc(ROW_DOSE)])] })
+      kopiGroup({
+        extension: [repetitionContext(ALL_MEDISIN)],
+        children: [
+          stringItem('kopi.dose', 'Dose (kopi)', [sdcCalc(ROW_DOSE)]),
+          { linkId: 'kopi.lengde', type: 'integer', text: 'Lengde', extension: [sdfCalc(`${ROW_DOSE}.length()`)] },
+          { linkId: 'kopi.antall', type: 'integer', text: 'Antall', extension: [sdfCalc(`${ALL_MEDISIN}.count()`)] },
+        ],
+      })
     );
-    const response = await calculateWithMedisin(q);
+
+  it('K4 (PDR-REFERO-001): each kopi gets the dose of its own medisin, 1 g and 400 mg, not the list of both', async () => {
+    const response = await calculateWithMedisin(q());
 
     expect(childStrings(kopiOf(response), 'kopi.dose')).toEqual([['1 g'], ['400 mg']]);
+  });
+
+  it('K4 (PDR-REFERO-001): the sdf calc on kopi.lengde does not see the row, so it has no answer', async () => {
+    const response = await calculateWithMedisin(q());
+
+    expect(answersOf(response.item, 'kopi.lengde')).toEqual([]);
+    // Control: an sdf calc in the same row that does not use the row is evaluated.
+    expect(answersOf(response.item, 'kopi.antall').map(a => a.valueInteger)).toEqual([2, 2]);
   });
 });
 

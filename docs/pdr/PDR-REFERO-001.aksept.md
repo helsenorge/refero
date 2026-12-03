@@ -45,11 +45,13 @@ Status: `test` Nivå: `grensesnitt`
 
 Status: `test` Nivå: `grensesnitt`
 
-## K4: sdf calc in a repetition reads its own row
+## K4: SDC calc in a repetition reads its own row, sdf calc does not
 
-- **Gitt** K1, where `kopi` has a string child `kopi.dose` with sdf calc `%row.item.where(linkId='medisin.dose').answer.value`,
+- **Gitt** K1, where `kopi` has a string child `kopi.dose` with SDC calc `%row.item.where(linkId='medisin.dose').answer.value`, and an
+  integer child `kopi.lengde` with sdf calc `%row.item.where(linkId='medisin.dose').answer.value.length()`,
 - **når** the response is calculated,
-- **så** the two `kopi` occurrences have `kopi.dose` "1 g" and "400 mg".
+- **så** the two `kopi` occurrences have `kopi.dose` "1 g" and "400 mg", and `kopi.lengde` has no answer: sdf calc is evaluated without
+  variables, as in HN-Skjema (changed from sdf calc reading the row, Reuben Ringdal, 2026-12-03).
 
 Status: `test` Nivå: `grensesnitt`
 
@@ -153,6 +155,17 @@ Status: `test` Nivå: `grensesnitt`
 
 Status: `test` Nivå: `grensesnitt`
 
+## K16: A calculated value gives as many answers as the item may hold
+
+- **Gitt** a choice checkbox `niva` answered "Lav" and "Høy", an open-choice `annet` answered «Annet» with the text "Svært høy", and
+  readOnly items with SDC calc: a choice `ett-niva` and a choice checkbox `alle-niva`, both
+  `%resource.descendants().where(linkId='niva').answer.value`, and an open-choice `annet-kopi` with
+  `%resource.descendants().where(linkId='annet').answer.value`,
+- **når** the response is calculated,
+- **så** `ett-niva` has "Lav" only, `alle-niva` has "Lav" and "Høy", and `annet-kopi` has the text "Svært høy" only, without «Annet».
+
+Status: `test` Nivå: `grensesnitt`
+
 ## Changelog
 
 | Date       | Who            | Change                                                                                                                 |
@@ -160,3 +173,5 @@ Status: `test` Nivå: `grensesnitt`
 | 2026-11-25 | Reuben Ringdal | First version                                                                                                          |
 | 2026-12-01 | Reuben Ringdal | K13: an old gtable goes to the new table and shows one row until the form is migrated; the old table is no longer used |
 | 2026-12-01 | Reuben Ringdal | Terms and criteria select with `descendants()`, not `repeat(item)`, which drops equal source occurrences               |
+| 2026-12-02 | Reuben Ringdal | K8, K9: a repeating question gets one item per element, not one answer per element                                     |
+| 2026-12-03 | Reuben Ringdal | K4: SDC calc reads the row, sdf calc does not; K16: a calculated value gives as many answers as the item may hold      |
