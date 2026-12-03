@@ -7,9 +7,6 @@ import { FhirPathExtensions } from '../FhirPathExtensions';
 import { Extensions } from '@/constants/extensions';
 import ItemType from '@/constants/itemType';
 
-// How a calculated value becomes the item's answer, per item type, with the real FHIRPath engine. An empty result keeps
-// the answer the item has; a boolean always gets an answer.
-
 const CODING = { system: 'urn:test', code: 'a', display: 'A' };
 const ATTACHMENT = { contentType: 'text/plain', url: 'https://example.test/a.txt', title: 'a.txt' };
 const UNIT = { system: 'http://unit.test', code: 'u', display: 'U' };
@@ -21,7 +18,6 @@ const calc = (expression: string): NonNullable<QuestionnaireItem['extension']>[n
   valueExpression: { language: 'text/fhirpath', expression },
 });
 
-/** Calculates the item 'target' and returns its first answer. The source item 'src' holds sourceAnswer when given. */
 const firstAnswer = (
   type: QuestionnaireItem['type'],
   expression: string,

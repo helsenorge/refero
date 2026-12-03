@@ -31,7 +31,6 @@ const answeredResponse = (): QuestionnaireResponse => ({
 const answersOf = (fhirScores: AnswerPad): QuestionnaireResponseItemAnswer[] | null =>
   (fhirScores['target'] ?? null) as QuestionnaireResponseItemAnswer[] | null;
 
-// sdf-calculatedExpression is a calculated number, as in HN-Skjema: on other item types it is not evaluated.
 describe.each([
   ['cqf-expression', Extensions.COPY_EXPRESSION_URL, false],
   ['sdf-calculatedExpression', Extensions.CALCULATED_EXPRESSION_URL, true],

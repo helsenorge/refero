@@ -52,14 +52,13 @@ import { Extensions } from '@/constants/extensions';
 import { OPEN_CHOICE_ID } from '@/constants/index';
 import itemControlConstants from '@/constants/itemcontrol';
 
-/**
- * The answers a calculated value may give the item (FHIR R4 Questionnaire.item.repeats): all for a checkbox or a
- * repeating item, otherwise the first. For open-choice the «Annet» coding is left out first, since the free text is
- * the answer.
- */
 function answersTheItemHolds(qItem: QuestionnaireItem, answers: QuestionnaireResponseItemAnswer[]): QuestionnaireResponseItemAnswer[] {
   const isCheckbox = getItemControlExtensionValue(qItem)?.some(coding => coding.code === itemControlConstants.CHECKBOX) ?? false;
   if (qItem.repeats || isCheckbox) return answers;
+  return firstAnswer(qItem, answers);
+}
+
+function firstAnswer(qItem: QuestionnaireItem, answers: QuestionnaireResponseItemAnswer[]): QuestionnaireResponseItemAnswer[] {
   const candidates = qItem.type === itemType.OPENCHOICE ? answers.filter(answer => answer.valueCoding?.code !== OPEN_CHOICE_ID) : answers;
   return candidates.slice(0, 1);
 }
@@ -488,9 +487,7 @@ export class FhirPathExtensions {
       url: Extensions.COPY_EXPRESSION_URL,
       valueExpression: { language: 'text/fhirpath', expression: `%${variableName}` },
     };
-    const answer = this.computeExpression(qItem, expressionExtension, response, rowEnvVars).answers?.[0];
-    // An answer without a value (only nested items, or a value that is undefined) means the element is not
-    // answered, and its item stays empty.
+    const [answer] = firstAnswer(qItem, this.computeExpression(qItem, expressionExtension, response, rowEnvVars).answers ?? []);
     const hasValue = Object.entries(answer ?? {}).some(([key, value]) => key.startsWith('value') && value !== undefined);
     return hasValue ? answer : undefined;
   }
@@ -642,7 +639,6 @@ export class FhirPathExtensions {
   ): EvaluatedExpression => {
     const expression = this.getExpressionText(expressionExtension);
     if (expression) {
-      // sdf-calculatedExpression is evaluated without variables, as in HN-Skjema.
       const isSdfCalculated = expressionExtension.url === Extensions.CALCULATED_EXPRESSION_URL;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result: any[] = evaluateOnPrivateCopy(

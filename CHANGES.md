@@ -1,5 +1,9 @@
 ## 26.2.0
 
+- Fix: a read-only open-choice, and its PDF, shows an answer that is only free text (FHIR R4), not «Ikke besvart». Before, the text was only
+  shown together with the «Annet» coding, so a calculated copy of «Annet» with text showed «Ikke besvart».
+- Fix: a repeating question with `sdf-item-repetition-context` gets the free text of a row with «Annet», not the «Annet» coding, which
+  showed as an empty answer.
 - The peer dependency on `dompurify` is a range, `^3.4.17`, instead of an exact version. An app can then keep the 3.4 version it has, and
   does not have to install a new one together with refero. refero itself is still built and tested with the newest version.
 - Behaviour change: calculated values follow HN-Skjema and FHIR R4. `sdf-calculatedExpression` is a calculated number: it is only evaluated
