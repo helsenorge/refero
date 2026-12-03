@@ -1,5 +1,7 @@
 ## 26.2.0
 
+- The peer dependency on `dompurify` is a range, `^3.4.17`, instead of an exact version. An app can then keep the 3.4 version it has, and
+  does not have to install a new one together with refero. refero itself is still built and tested with the newest version.
 - Behaviour change: calculated values follow HN-Skjema and FHIR R4. `sdf-calculatedExpression` is a calculated number: it is only evaluated
   on `integer`, `decimal` and `quantity` items, and without variables such as `%row`; on other items it does nothing. SDC
   `calculatedExpression` is unchanged and works on every item type. A calculated value gives all answers to a checkbox or a repeating item,
