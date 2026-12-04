@@ -544,7 +544,7 @@ export function createIdSuffix(path: Path[] | undefined, index = 0, repeats: boo
       }
     });
   }
-  if (!repeats) return suffix;
+  if (!repeats && !index) return suffix;
 
   return suffix + '^' + index;
 }

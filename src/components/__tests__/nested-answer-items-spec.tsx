@@ -73,11 +73,15 @@ describe.each([
         },
       } as GlobalState,
     });
-    const fields = screen.getAllByRole('textbox');
-    await userEvent.clear(fields[1]);
-    await userEvent.type(fields[1], '500 mg');
+    const fields = (): HTMLInputElement[] => screen.getAllByRole('textbox') as HTMLInputElement[];
+    expect(fields().map(field => field.value)).toEqual(['1 g', '400 mg']);
+
+    await userEvent.clear(fields()[1]);
+    await userEvent.type(fields()[1], '500 mg');
 
     expect(dosesInResponse(store.getState() as GlobalState, shape)).toEqual(['1 g', '500 mg']);
+    expect(fields().map(field => field.value)).toEqual(['1 g', '500 mg']);
+    expect(new Set(fields().map(field => field.id)).size).toBe(2);
   });
 });
 
