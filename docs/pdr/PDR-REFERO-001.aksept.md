@@ -1,0 +1,186 @@
+# Acceptance criteria: PDR-REFERO-001
+
+Godkjent av: Reuben Ringdal, 2026-11-25 (intervju)
+
+The criteria are the contract for the black box tests (ADR-SKILLS-008). Each criterion has status `test` or `manuell: <reason>`. If a
+criterion changes, it is written in the changelog at the bottom before the test changes.
+
+Each criterion has an id (`K1`, `K2` …), Gitt, Når and Så, and a status. A test names both the PDR id and the criterion
+(`K5 (PDR-REFERO-001)`). `grensesnitt` means the QuestionnaireResponse refero produces for a Questionnaire; `brukerflate` means the rendered
+form.
+
+Terms used below:
+
+- **The extension**: `http://helsenorge.no/fhir/StructureDefinition/sdf-item-repetition-context` with a `valueExpression` (`language`
+  `text/fhirpath`, `name` `row`).
+- **SDC calc**: `http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression` with a `valueExpression`.
+- **sdf calc**: `http://ehelse.no/fhir/StructureDefinition/sdf-calculatedExpression` with a `valueString`.
+- **The medicine data**: a repeating group `medisin` with the strings `medisin.navn` and `medisin.dose`, answered twice: "Paracet" / "1 g"
+  and "Ibux" / "400 mg".
+
+## K1: A group gets one repetition per selected item
+
+- **Gitt** the medicine data, and a repeating group `kopi` with `readOnly` true and the extension with expression
+  `%resource.descendants().where(linkId='medisin')`,
+- **når** the response is calculated,
+- **så** the response has two occurrences of `kopi`, in the same order as the two `medisin` occurrences.
+
+Status: `test` Nivå: `grensesnitt`
+
+## K2: The repetitions follow the source
+
+- **Gitt** K1,
+- **når** a third `medisin` is answered, and then the first `medisin` is removed,
+- **så** `kopi` has three occurrences after the first change and two after the second, matching the `medisin` occurrences each time.
+
+Status: `test` Nivå: `grensesnitt`
+
+## K3: SDC calc in a repetition reads its own row
+
+- **Gitt** K1, where `kopi` has a string child `kopi.navn` with SDC calc `%row.item.where(linkId='medisin.navn').answer.value`, and the
+  second `medisin` has no answer to `medisin.navn`,
+- **når** the response is calculated,
+- **så** the first `kopi` has `kopi.navn` "Paracet" and the second `kopi` has no answer to `kopi.navn`; no value moves to another
+  occurrence.
+
+Status: `test` Nivå: `grensesnitt`
+
+## K4: SDC calc in a repetition reads its own row, sdf calc does not
+
+- **Gitt** K1, where `kopi` has a string child `kopi.dose` with SDC calc `%row.item.where(linkId='medisin.dose').answer.value`, and an
+  integer child `kopi.lengde` with sdf calc `%row.item.where(linkId='medisin.dose').answer.value.length()`,
+- **når** the response is calculated,
+- **så** the two `kopi` occurrences have `kopi.dose` "1 g" and "400 mg", and `kopi.lengde` has no answer: sdf calc is evaluated without
+  variables, as in HN-Skjema (changed from sdf calc reading the row, Reuben Ringdal, 2026-12-03).
+
+Status: `test` Nivå: `grensesnitt`
+
+## K5: Other expressions under the item see the row
+
+- **Gitt** K1, where `kopi` has a string child `kopi.kopiert` with a `cqf-expression` (`valueExpression`)
+  `%row.item.where(linkId='medisin.navn').answer.value`,
+- **når** the response is calculated,
+- **så** the two `kopi` occurrences have `kopi.kopiert` "Paracet" and "Ibux".
+
+Status: `test` Nivå: `grensesnitt`
+
+## K6: Plain values give one repetition each
+
+- **Gitt** the medicine data, and a repeating readOnly group `navneliste` with the extension
+  `%resource.descendants().where(linkId='medisin.navn').answer.value` and a string child `navneliste.navn` with SDC calc `%row`,
+- **når** the response is calculated,
+- **så** `navneliste` has two occurrences with `navneliste.navn` "Paracet" and "Ibux".
+
+Status: `test` Nivå: `grensesnitt`
+
+## K7: An empty result gives no repetitions
+
+- **Gitt** K1, but with the expression `%resource.descendants().where(linkId='finnes-ikke')`,
+- **når** the response is calculated,
+- **så** the response has no occurrence of `kopi`.
+
+Status: `test` Nivå: `grensesnitt`
+
+## K8: A repeating question gets one item per element, with its own details
+
+- **Gitt** the medicine data, and a repeating readOnly string question `alle-medisiner` with the extension
+  `%resource.descendants().where(linkId='medisin')`, SDC calc `%row.item.where(linkId='medisin.navn').answer.value`, and a nested string
+  question `alle-medisiner.dose` with SDC calc `%row.item.where(linkId='medisin.dose').answer.value`,
+- **når** the response is calculated,
+- **så** `alle-medisiner` has two items with one answer each, "Paracet" with nested `alle-medisiner.dose` "1 g", and "Ibux" with nested
+  `alle-medisiner.dose` "400 mg".
+
+Status: `test` Nivå: `grensesnitt`
+
+## K9: A repeating question without its own calc uses the elements
+
+- **Gitt** the medicine data, and a repeating readOnly string question `navn-kopi` with the extension
+  `%resource.descendants().where(linkId='medisin.navn')` and no calc,
+- **når** the response is calculated,
+- **så** `navn-kopi` has two items, "Paracet" and "Ibux"; with the expression `%resource.descendants().where(linkId='medisin')` instead
+  (groups, which have no answer) it has two empty items.
+
+Status: `test` Nivå: `grensesnitt`
+
+## K10: Without readOnly the extension is ignored
+
+- **Gitt** K1, but `kopi` has no `readOnly`,
+- **når** the response is calculated,
+- **så** `kopi` has the occurrences the response already had (one in a new response), not one per `medisin`.
+
+Status: `test` Nivå: `grensesnitt`
+
+## K11: No add or delete buttons
+
+- **Gitt** the form from K1,
+- **når** the form is shown,
+- **så** there is no button to add a `kopi` and no button to delete one.
+
+Status: `test` Nivå: `brukerflate`
+
+## K12: SDC calc works outside repetitions
+
+- **Gitt** a decimal question `sum` with SDC calc
+  `%resource.descendants().where(linkId='a').answer.value + %resource.descendants().where(linkId='b').answer.value`, and decimal questions
+  `a` = 2 and `b` = 3,
+- **når** `b` is changed to 5,
+- **så** `sum` is 5 before the change and 7 after it. If `sum` also has an sdf calc, the SDC calc decides the value.
+
+Status: `test` Nivå: `grensesnitt`
+
+## K13: A gtable goes to the right table
+
+- **Gitt** a group with itemControl `gtable` and the setup from K1, and a second gtable group without the extension whose columns are
+  questions with `cqf-expression` copying lists from the whole response,
+- **når** the form is shown,
+- **så** both are shown by the new table: the first with one row per `kopi` occurrence, the second with one row (its own occurrence) whose
+  cells hold the copied lists.
+
+Status: `test` Nivå: `brukerflate`
+
+## K14: cqf-expression on a group creates no repetitions
+
+- **Gitt** K1, but the group has a `cqf-expression` with the same expression instead of the extension,
+- **når** the response is calculated,
+- **så** `kopi` has the occurrences the response already had, not one per `medisin`.
+
+Status: `test` Nivå: `grensesnitt`
+
+## K15: Value copy on a question is unchanged
+
+- **Gitt** a string question `kopi-av-navn`, outside any repetition, with `cqf-expression` (`valueString`)
+  `QuestionnaireResponse.descendants().where(linkId='kilde').answer.value`, and a string question `kilde` answered "Hei",
+- **når** the response is calculated,
+- **så** `kopi-av-navn` has the answer "Hei".
+
+Status: `test` Nivå: `grensesnitt`
+
+## K16: A calculated value gives as many answers as the item may hold
+
+- **Gitt** a choice checkbox `niva` answered "Lav" and "Høy", an open-choice `annet` answered «Annet» with the text "Svært høy", and
+  readOnly items with SDC calc: a choice `ett-niva` and a choice checkbox `alle-niva`, both
+  `%resource.descendants().where(linkId='niva').answer.value`, and an open-choice `annet-kopi` with
+  `%resource.descendants().where(linkId='annet').answer.value`,
+- **når** the response is calculated,
+- **så** `ett-niva` has "Lav" only, `alle-niva` has "Lav" and "Høy", and `annet-kopi` has the text "Svært høy" only, without «Annet».
+
+Status: `test` Nivå: `grensesnitt`
+
+## K17: The nested items of a repeating question are shown with their own row
+
+- **Gitt** K8 (`alle-medisiner` with the nested `alle-medisiner.dose`),
+- **når** the form is shown,
+- **så** the doses are shown in the order of their rows, "1 g" with Paracet and "400 mg" with Ibux, each once.
+
+Status: `test` Nivå: `brukerflate`
+
+## Changelog
+
+| Date       | Who            | Change                                                                                                                 |
+| ---------- | -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-25 | Reuben Ringdal | First version                                                                                                          |
+| 2026-12-01 | Reuben Ringdal | K13: an old gtable goes to the new table and shows one row until the form is migrated; the old table is no longer used |
+| 2026-12-01 | Reuben Ringdal | Terms and criteria select with `descendants()`, not `repeat(item)`, which drops equal source occurrences               |
+| 2026-12-02 | Reuben Ringdal | K8, K9: a repeating question gets one item per element, not one answer per element                                     |
+| 2026-12-03 | Reuben Ringdal | K4: SDC calc reads the row, sdf calc does not; K16: a calculated value gives as many answers as the item may hold      |
+| 2026-12-04 | Reuben Ringdal | K17: the nested items of a repeating question are shown with their own row                                             |

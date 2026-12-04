@@ -1,3 +1,58 @@
+## 26.2.0
+
+- Fix: items nested under the answers of a question are shown and edited with the answer they belong to. Before, when one item held several
+  answers (FHIR R4), every answer showed the nested items of the first answer, and a change was written to the first answer's nested item.
+- Fix: a read-only open-choice, and its PDF, shows an answer that is only free text (FHIR R4), not «Ikke besvart». Before, the text was only
+  shown together with the «Annet» coding, so a calculated copy of «Annet» with text showed «Ikke besvart».
+- Fix: a repeating question with `sdf-item-repetition-context` gets the free text of a row with «Annet», not the «Annet» coding, which
+  showed as an empty answer.
+- The peer dependency on `dompurify` is a range, `^3.4.17`, instead of an exact version. An app can then keep the 3.4 version it has, and
+  does not have to install a new one together with refero. refero itself is still built and tested with the newest version.
+- Behaviour change: calculated values follow HN-Skjema and FHIR R4. `sdf-calculatedExpression` is a calculated number: it is only evaluated
+  on `integer`, `decimal` and `quantity` items, and without variables such as `%row`; on other items it does nothing. SDC
+  `calculatedExpression` is unchanged and works on every item type. A calculated value gives all answers to a checkbox or a repeating item,
+  and only the first to other items; for open-choice the «Annet» coding is left out, so the free text is the answer. Before, refero wrote
+  every value, which HN-Skjema cut to one when the form was sent. Of 950 forms in Skjemadefinisjoner, none use `sdf-calculatedExpression` on
+  other item types.
+- A group with `itemControl` `gtable` that repeats is shown as a table: one row per occurrence, one column per question. The rows can be
+  copied (a group with a row source, see 26.1.0), which are read-only and can be sorted, or filled in by the person, with a button to add a
+  row and a delete button per row. Each cell is the question's own component, so `hidden`, `enableWhen`, validation and value formatting
+  work as in the rest of the form. A question with `hidden` is not a column, and a question turned off by a condition on a question outside
+  the group is left out as a column. A table without rows is not shown.
+- In a table a question leaves out its title, since the column header is the title, and keeps its label for screen readers with the row
+  number ("Navn, rad 2"). The table is named after the group. On wide screens a wide table may extend past the content column, centred; on
+  narrower screens it scrolls sideways, and on small screens each row becomes label and value pairs (the design system's `simpleConfig`).
+  New optional resources: `tableRow` ("rad") and `tableActions` ("Handlinger"). `shouldValidate` takes an optional render context.
+- Behaviour change: a gtable without a sort code is no longer sorted on screen. The rows keep the order of the response, as in the PDF. A
+  sort code (`TableOrderingColum`, `TableOrderingFunctions`) still sorts, and the person can sort by clicking a column header. Dates, times
+  and numbers are sorted as such in the new table.
+- A gtable in which every column copies with `cqf-expression` (an old gtable) is read-only, without buttons to add or delete rows: what the
+  person typed would be overwritten by the next calculation. A table the person fills in may still have a copied column.
+- Behaviour change: every gtable is shown by the new table. An old gtable (no row source on the group, columns that copy flat lists from the
+  whole response) shows one row with the copied lists in its cells, until the form is migrated to `sdf-item-repetition-context`. The old
+  table is no longer used.
+- Behaviour change: a repeating question with `sdf-item-repetition-context` gets one item per element, each with one answer, as a group gets
+  one occurrence per element and as refero writes a question the person repeats. Before, it got one item with one answer per element, which
+  HN-Skjema rejects when the form is sent («Skjemaet inneholder ugyldige tegn eller verdier»). An element without a value gives an empty
+  item, so the rows still line up.
+
+## 26.1.0
+
+- New extension `http://helsenorge.no/fhir/StructureDefinition/sdf-item-repetition-context` on a repeating, read-only group or question: its
+  expression decides the repetitions, one per element in the result, and `Expression.name` names the variable each repetition sees, for
+  example `%row.item.where(linkId='dose').answer.value`. A missing answer leaves an empty question in that repetition, so answers no longer
+  end up in another row. The person cannot add or delete the repetitions. On a repeating question, its own `calculatedExpression` gives each
+  answer's value. Without `readOnly` the extension is ignored. Every question under it gets its value from an expression; a question the
+  person answers inside a repetition is not supported, since the repetitions are rebuilt. See `docs/sdf-item-repetition-context.md`.
+- SDC `calculatedExpression` (`http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression`, `valueExpression`) is
+  read everywhere, next to `sdf-calculatedExpression`. When an item has both, the SDC one is used.
+- A `cqf-expression` on a group no longer does anything; groups have no answer. `cqf-expression` value copy on questions works as before,
+  and is also read in the `valueExpression` form (the one R4 defines), not only `valueString`.
+- The date limits `sdf-minvalue` and `sdf-maxvalue` are evaluated against the question, not the response, so they cannot use the repetition
+  variable.
+- Items nested under the answers of a repeating question with the extension are not supported, since refero shows the first answer's nested
+  items under every answer. Use a repeating group for rows with details.
+
 ## 26.0.11
 
 - Fix: a calculated or copied question under a group that `enableWhen` turns off has no answer. Before, only the question's own condition

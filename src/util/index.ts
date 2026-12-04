@@ -1,6 +1,7 @@
 import { marked } from 'marked';
 import * as uuid from 'uuid';
 
+import type { RenderContext } from '@/util/renderContext';
 import type { Resources } from '@/util/resources';
 import type { Questionnaire, QuestionnaireResponseItem, QuestionnaireItem, QuestionnaireResponseItemAnswer } from 'fhir/r4';
 
@@ -21,8 +22,9 @@ import {
   getExtension,
   getSublabelExtensionValue,
   getHyperlinkExtensionValue,
-  getCopyExtension,
+  getAnyCopyExtension,
   getSublabelTextExtensionValue,
+  isItemCopyTarget,
 } from './extension';
 
 import { VALIDATE_READONLY_CODE } from '@/constants/codes';
@@ -51,11 +53,12 @@ export function isStringEmpty(string: string | undefined): boolean {
   return string === '' || string === null || string === undefined;
 }
 
-export function isReadOnly(item?: QuestionnaireItem): boolean {
+/** Whether an item is read-only: in the questionnaire, or because the context it is rendered in is read-only. */
+export function isReadOnly(item?: QuestionnaireItem, renderContext?: RenderContext): boolean {
   if (item && item.readOnly) {
     return item.readOnly;
   }
-  return false;
+  return !!renderContext?.ReadOnly;
 }
 
 export function shouldValidateReadOnly(item?: QuestionnaireItem): boolean {
@@ -76,8 +79,9 @@ export function isRepeat(item?: QuestionnaireItem): boolean {
   return false;
 }
 
+/** Whether the item copies another answer (cqf-expression), in the valueString or the valueExpression form. */
 export function isDataReceiver(item?: QuestionnaireItem): boolean {
-  return getCopyExtension(item) !== undefined;
+  return getAnyCopyExtension(item) !== undefined;
 }
 
 export function isHiddenItem(item?: QuestionnaireItem): boolean | undefined {
@@ -256,7 +260,7 @@ export function shouldRenderRepeatButton(
   response?: Array<QuestionnaireResponseItem> | undefined,
   index?: number
 ): boolean {
-  if (!repeats(item)) {
+  if (!repeats(item) || isItemCopyTarget(item)) {
     return false;
   }
 

@@ -15,7 +15,7 @@ import type {
 
 import ItemType from '../constants/itemType';
 import { enableWhenMatches } from '../util/enableWhenMatcher';
-import { getMinOccursExtensionValue } from './extension';
+import { getMinOccursExtensionValue, isItemCopyTarget } from './extension';
 import { isOfTypeQuestionnaireResponseItem } from './typeguards';
 
 import { isRepeat } from '.';
@@ -544,7 +544,7 @@ export function createIdSuffix(path: Path[] | undefined, index = 0, repeats: boo
       }
     });
   }
-  if (!repeats) return suffix;
+  if (!repeats && !index) return suffix;
 
   return suffix + '^' + index;
 }
@@ -609,11 +609,11 @@ export function createPathForItem(path?: Path[] | undefined, item?: Questionnair
     newPath = [...path];
   }
 
-  index = isRepeat(item) ? index : undefined;
+  const keepIndex = isRepeat(item) || (index !== undefined && index > 0);
   if (item) {
     newPath.push({
       linkId: item.linkId,
-      ...(isRepeat(item) && { index }),
+      ...(keepIndex && { index }),
     });
   }
 
@@ -621,7 +621,7 @@ export function createPathForItem(path?: Path[] | undefined, item?: Questionnair
 }
 
 export function shouldRenderDeleteButton(item?: QuestionnaireItem, index?: number): boolean {
-  if (!isRepeat(item)) {
+  if (!isRepeat(item) || isItemCopyTarget(item)) {
     return false;
   }
   if (index === 0) {
