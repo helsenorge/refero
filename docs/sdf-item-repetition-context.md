@@ -18,8 +18,8 @@ descendant items (and to `calculatedExpression` on the item itself), as with SDC
 - **Repeating group:** one group occurrence per element. The children get their values from their own expressions.
 - **Repeating question:** one item per element, each with one answer, as for a question the person repeats. The value comes from the
   question's own `calculatedExpression`, evaluated once per element; without one, an element that is a value or an answered question item is
-  used as it is. An element without a value gives an empty item, so the rows line up. Items nested under the answer are calculated per item,
-  but showing them in the form is not tested yet. Use a repeating group for repetitions with details.
+  used as it is. An element without a value gives an empty item, so the rows line up. Items nested under the answer are calculated and shown
+  per item.
 
 Values are set with SDC `calculatedExpression`. `sdf-calculatedExpression` is a calculated number only (`integer`, `decimal`, `quantity`)
 and cannot read the variable. A calculated value gives as many answers as the item may hold (FHIR R4 `repeats`): all for a checkbox or a

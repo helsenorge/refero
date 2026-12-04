@@ -1,0 +1,39 @@
+import '@/util/__tests__/defineFetch';
+import { renderReferoWithStore, screen } from '@test/test-utils.tsx';
+
+import type { Questionnaire } from 'fhir/r4';
+
+import {
+  ALL_MEDISIN,
+  ROW_DOSE,
+  ROW_NAVN,
+  calculateWithMedisin,
+  medisinItem,
+  questionnaireOf,
+  repetitionContext,
+  sdcCalc,
+  stateOf,
+} from './fixtures';
+
+const q = (): Questionnaire =>
+  questionnaireOf(medisinItem(), {
+    linkId: 'alle-medisiner',
+    type: 'string',
+    text: 'Alle medisiner',
+    repeats: true,
+    readOnly: true,
+    extension: [repetitionContext(ALL_MEDISIN), sdcCalc(ROW_NAVN)],
+    item: [{ linkId: 'alle-medisiner.dose', type: 'string', text: 'Dose', readOnly: true, extension: [sdcCalc(ROW_DOSE)] }],
+  });
+
+describe('PDR-REFERO-001 K17: the nested items of a repeating question are shown with their own row', () => {
+  it('K17 (PDR-REFERO-001): the doses are shown in row order, 1 g with Paracet and 400 mg with Ibux, each once', async () => {
+    const questionnaire = q();
+    const response = await calculateWithMedisin(questionnaire);
+    await renderReferoWithStore({ questionnaire, initialState: stateOf(questionnaire, response) });
+
+    const shown = screen.queryAllByText(/^(Paracet|Ibux|1 g|400 mg)$/).map(element => element.textContent);
+
+    expect(shown).toEqual(['Paracet', '1 g', 'Ibux', '400 mg']);
+  });
+});

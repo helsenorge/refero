@@ -1,5 +1,7 @@
 ## 26.2.0
 
+- Fix: items nested under the answers of a question are shown and edited with the answer they belong to. Before, when one item held several
+  answers (FHIR R4), every answer showed the nested items of the first answer, and a change was written to the first answer's nested item.
 - Fix: a read-only open-choice, and its PDF, shows an answer that is only free text (FHIR R4), not «Ikke besvart». Before, the text was only
   shown together with the «Annet» coding, so a calculated copy of «Annet» with text showed «Ikke besvart».
 - Fix: a repeating question with `sdf-item-repetition-context` gets the free text of a row with «Annet», not the «Annet» coding, which
