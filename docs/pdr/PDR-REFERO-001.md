@@ -54,9 +54,8 @@ Decisions (Reuben Ringdal, 2026-11-25):
 - Allowed on repeating groups and repeating questions. On a question, each element gets its own item with one answer, whose value its own
   `calculatedExpression` gives, evaluated once per element. Changed from one item with one answer per element, since HN-Skjema and refero's
   own input count a repeating question's repetitions as items (Reuben Ringdal, 2026-12-02). Items nested under the answers of such a
-  question were not supported, since refero rendered every answer's nested items as the first answer's (Reuben Ringdal, 2026-11-25). With
-  one answer per item that no longer applies to the data; showing them in the form is not tested yet, so a repeating group is used for
-  details.
+  question were not supported, since refero rendered every answer's nested items as the first answer's (Reuben Ringdal, 2026-11-25). Fixed:
+  refero's paths keep the index of a nested item, so each answer shows its own nested items (K17, Reuben Ringdal, 2026-12-04).
 - The variable is visible to all expressions on descendant items, except `sdf-calculatedExpression`.
 - Calculated values follow HN-Skjema and FHIR R4 (Reuben Ringdal, 2026-12-03). `sdf-calculatedExpression` is a number: it only counts on
   `integer`, `decimal` and `quantity`, and is evaluated without variables. A calculated value gives all answers to a checkbox or a repeating

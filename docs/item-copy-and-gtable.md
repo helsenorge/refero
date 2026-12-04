@@ -18,10 +18,9 @@ another row. Rows can be filtered in the row source with `where(...)`. Every exp
 variable, except `sdf-calculatedExpression`, which is a number evaluated without variables, as in HN-Skjema. The date limits
 (`sdf-minvalue`, `sdf-maxvalue`) do not see it either, since they are evaluated against the question.
 
-Not supported: items nested under the answers of a repeating question with the extension. The form renders the nested items of all answers
-as one list and resolves each to the first answer (`createPathForItem` gives a non-repeating child no index, and the selectors gather the
-children of every answer). This applies to every repeating question with nested items, not only this extension; the fix is an answer index
-in refero's paths. Use a repeating group for rows with details.
+Items nested under the answers of a repeating question are shown and edited with the answer they belong to, both when each answer has its
+own item (as a copy writes) and when one item holds several answers (FHIR R4). `createPathForItem` keeps the index of a nested item above 0,
+so the path finds the nested item of that answer.
 
 - `FhirPathExtensions` builds the occurrences (`collectItemCopies`); `runCalculators` returns them as `itemCopies` next to the `answerPad`,
   and `runFhirPathUpdater` dispatches `replaceItemCopiesAction` when they change. The reducer replaces the occurrences under each parent

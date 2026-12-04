@@ -166,6 +166,14 @@ Status: `test` Nivå: `grensesnitt`
 
 Status: `test` Nivå: `grensesnitt`
 
+## K17: The nested items of a repeating question are shown with their own row
+
+- **Gitt** K8 (`alle-medisiner` with the nested `alle-medisiner.dose`),
+- **når** the form is shown,
+- **så** the doses are shown in the order of their rows, "1 g" with Paracet and "400 mg" with Ibux, each once.
+
+Status: `test` Nivå: `brukerflate`
+
 ## Changelog
 
 | Date       | Who            | Change                                                                                                                 |
@@ -175,3 +183,4 @@ Status: `test` Nivå: `grensesnitt`
 | 2026-12-01 | Reuben Ringdal | Terms and criteria select with `descendants()`, not `repeat(item)`, which drops equal source occurrences               |
 | 2026-12-02 | Reuben Ringdal | K8, K9: a repeating question gets one item per element, not one answer per element                                     |
 | 2026-12-03 | Reuben Ringdal | K4: SDC calc reads the row, sdf calc does not; K16: a calculated value gives as many answers as the item may hold      |
+| 2026-12-04 | Reuben Ringdal | K17: the nested items of a repeating question are shown with their own row                                             |
