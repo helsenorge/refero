@@ -1,5 +1,8 @@
 ## 26.2.0
 
+- Behaviour change: in a row source (`sdf-item-repetition-context`) on a question, each item gets all answers the expression returns for the
+  row, not only the first, whatever the control. Before, a checkbox copy of a row with two ticked options got one. Nested items attach to
+  the first answer. An open-choice keeps «Annet» and the free text.
 - Fix: items nested under the answers of a question are shown and edited with the answer they belong to. Before, when one item held several
   answers (FHIR R4), every answer showed the nested items of the first answer, and a change was written to the first answer's nested item.
 - Fix: a read-only open-choice, and its PDF, shows an answer that is only free text (FHIR R4), not «Ikke besvart». Before, the text was only

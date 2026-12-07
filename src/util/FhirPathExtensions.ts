@@ -52,9 +52,12 @@ import { Extensions } from '@/constants/extensions';
 import { OPEN_CHOICE_ID } from '@/constants/index';
 import itemControlConstants from '@/constants/itemcontrol';
 
+function isCheckboxItem(qItem: QuestionnaireItem): boolean {
+  return getItemControlExtensionValue(qItem)?.some(coding => coding.code === itemControlConstants.CHECKBOX) ?? false;
+}
+
 function answersTheItemHolds(qItem: QuestionnaireItem, answers: QuestionnaireResponseItemAnswer[]): QuestionnaireResponseItemAnswer[] {
-  const isCheckbox = getItemControlExtensionValue(qItem)?.some(coding => coding.code === itemControlConstants.CHECKBOX) ?? false;
-  if (qItem.repeats || isCheckbox) return answers;
+  if (qItem.repeats || isCheckboxItem(qItem)) return answers;
   return firstAnswer(qItem, answers);
 }
 
@@ -474,22 +477,21 @@ export class FhirPathExtensions {
   }
 
   /**
-   * One answer for a repeating question's element: from the question's own calculatedExpression evaluated with the
-   * element bound, or else the element itself (a value, or a question item's answer). Only the first result counts.
+   * The answers for a repeating question's element: from the question's own calculatedExpression evaluated with the
+   * element bound, or else the element itself (a value, or a question item's answer). Every answer is kept.
    */
-  private answerForElement(
+  private answersForElement(
     qItem: QuestionnaireItem,
     variableName: string,
     response: QuestionnaireResponse,
     rowEnvVars: FhirPathEnvVars
-  ): QuestionnaireResponseItemAnswer | undefined {
+  ): QuestionnaireResponseItemAnswer[] {
     const expressionExtension: Extension = getCalculatedExpressionExtension(qItem) ?? {
       url: Extensions.COPY_EXPRESSION_URL,
       valueExpression: { language: 'text/fhirpath', expression: `%${variableName}` },
     };
-    const [answer] = firstAnswer(qItem, this.computeExpression(qItem, expressionExtension, response, rowEnvVars).answers ?? []);
-    const hasValue = Object.entries(answer ?? {}).some(([key, value]) => key.startsWith('value') && value !== undefined);
-    return hasValue ? answer : undefined;
+    const computed = this.computeExpression(qItem, expressionExtension, response, rowEnvVars).answers ?? [];
+    return computed.filter(answer => Object.entries(answer).some(([key, value]) => key.startsWith('value') && value !== undefined));
   }
 
   private buildCopiedOccurrences(
@@ -516,10 +518,10 @@ export class FhirPathExtensions {
         const children = childrenFor(rowEnvVars);
         return { ...occurrence, ...(children && { item: children }) };
       }
-      const answer = this.answerForElement(qItem, variableName, response, rowEnvVars);
-      if (!answer) return occurrence;
+      const [first, ...rest] = this.answersForElement(qItem, variableName, response, rowEnvVars);
+      if (!first) return occurrence;
       const children = childrenFor(rowEnvVars);
-      return { ...occurrence, answer: [{ ...answer, ...(children && { item: children }) }] };
+      return { ...occurrence, answer: [{ ...first, ...(children && { item: children }) }, ...rest] };
     });
   }
 
