@@ -51,15 +51,18 @@ Decisions (Reuben Ringdal, 2026-11-25):
 
 - Name `sdf-item-repetition-context`, after SDC's `itemPopulationContext` and `itemExtractionContext`.
 - The expression may return any collection.
-- Allowed on repeating groups and repeating questions. On a question, each element gets its own item with one answer, whose value its own
-  `calculatedExpression` gives, evaluated once per element. Changed from one item with one answer per element, since HN-Skjema and refero's
-  own input count a repeating question's repetitions as items (Reuben Ringdal, 2026-12-02). Items nested under the answers of such a
-  question were not supported, since refero rendered every answer's nested items as the first answer's (Reuben Ringdal, 2026-11-25). Fixed:
-  refero's paths keep the index of a nested item, so each answer shows its own nested items (K17, Reuben Ringdal, 2026-12-04).
+- Allowed on repeating groups and repeating questions. On a question, each element gets its own item, with every answer its own
+  `calculatedExpression` gives, evaluated once per element, whatever the control; an open-choice keeps «Annet» and the free text. Changed
+  from the first answer only, since a checkbox copy lost all but one ticked option; the builder requires a copy to have the same type as its
+  source (Reuben Ringdal, 2026-12-07). Changed from one item with one answer per element, since HN-Skjema and refero's own input count a
+  repeating question's repetitions as items (Reuben Ringdal, 2026-12-02). Items nested under the answers of such a question were not
+  supported, since refero rendered every answer's nested items as the first answer's (Reuben Ringdal, 2026-11-25). Fixed: refero's paths
+  keep the index of a nested item, so each answer shows its own nested items (K17, Reuben Ringdal, 2026-12-04).
 - The variable is visible to all expressions on descendant items, except `sdf-calculatedExpression`.
 - Calculated values follow HN-Skjema and FHIR R4 (Reuben Ringdal, 2026-12-03). `sdf-calculatedExpression` is a number: it only counts on
   `integer`, `decimal` and `quantity`, and is evaluated without variables. A calculated value gives all answers to a checkbox or a repeating
-  item, otherwise the first; for open-choice the «Annet» coding is left out, since in R4 the free text is the answer.
+  item, otherwise the first; for open-choice the «Annet» coding is left out, since in R4 the free text is the answer. A row source on a
+  question keeps every answer of the row instead (Reuben Ringdal, 2026-12-07).
 - Without `readOnly` the extension is ignored.
 - refero reads SDC `calculatedExpression` everywhere. If an item has both SDC and sdf `calculatedExpression`, SDC wins.
 - The unreleased `cqf-expression` row source on groups is dropped.

@@ -52,12 +52,9 @@ import { Extensions } from '@/constants/extensions';
 import { OPEN_CHOICE_ID } from '@/constants/index';
 import itemControlConstants from '@/constants/itemcontrol';
 
-function isCheckboxItem(qItem: QuestionnaireItem): boolean {
-  return getItemControlExtensionValue(qItem)?.some(coding => coding.code === itemControlConstants.CHECKBOX) ?? false;
-}
-
 function answersTheItemHolds(qItem: QuestionnaireItem, answers: QuestionnaireResponseItemAnswer[]): QuestionnaireResponseItemAnswer[] {
-  if (qItem.repeats || isCheckboxItem(qItem)) return answers;
+  const isCheckbox = getItemControlExtensionValue(qItem)?.some(coding => coding.code === itemControlConstants.CHECKBOX) ?? false;
+  if (qItem.repeats || isCheckbox) return answers;
   return firstAnswer(qItem, answers);
 }
 

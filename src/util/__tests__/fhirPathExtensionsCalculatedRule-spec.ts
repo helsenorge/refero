@@ -132,7 +132,11 @@ describe('a repeating question with a row source keeps all answers of a row', ()
     type: string,
     control: QuestionnaireItem['extension'],
     rows: QuestionnaireResponseItemAnswer[][],
-    nested?: QuestionnaireItem
+    {
+      nested,
+      rowSource = "%resource.descendants().where(linkId='barn')",
+      calc = "%row.item.where(linkId='barn.sykdom').answer.value",
+    }: { nested?: QuestionnaireItem; rowSource?: string; calc?: string | null } = {}
   ): QuestionnaireResponse['item'] => {
     const q: Questionnaire = {
       resourceType: 'Questionnaire',
@@ -155,9 +159,9 @@ describe('a repeating question with a row source keeps all answers of a row', ()
             ...(control ?? []),
             {
               url: REPETITION_CONTEXT,
-              valueExpression: { name: 'row', language: 'text/fhirpath', expression: "%resource.descendants().where(linkId='barn')" },
+              valueExpression: { name: 'row', language: 'text/fhirpath', expression: rowSource },
             },
-            sdc("%row.item.where(linkId='barn.sykdom').answer.value"),
+            ...(calc ? [sdc(calc)] : []),
           ],
           ...(nested && { item: [nested] }),
         },
@@ -185,10 +189,18 @@ describe('a repeating question with a row source keeps all answers of a row', ()
 
   it('nested items attach to the first answer only', () => {
     const nested: QuestionnaireItem = { linkId: 'kopi.merknad', text: 'Merknad', type: 'string' };
-    const answers = copies('choice', [checkbox], [[{ valueCoding: ASTMA }, { valueCoding: DIABETES }]], nested)?.[0].answer;
+    const answers = copies('choice', [checkbox], [[{ valueCoding: ASTMA }, { valueCoding: DIABETES }]], { nested })?.[0].answer;
     expect(answers?.map(a => a.valueCoding?.code)).toEqual(['astma', 'diabetes']);
     expect(answers?.[0].item?.map(i => i.linkId)).toEqual(['kopi.merknad']);
     expect(answers?.[1].item).toBeUndefined();
+  });
+
+  it('without a calculation, a row that is an answered question gives all its answers', () => {
+    const items = copies('choice', [checkbox], [[{ valueCoding: ASTMA }, { valueCoding: DIABETES }]], {
+      rowSource: "%resource.descendants().where(linkId='barn.sykdom')",
+      calc: null,
+    });
+    expect(items?.map(i => i.answer)).toEqual([[{ valueCoding: ASTMA }, { valueCoding: DIABETES }]]);
   });
 
   it('a row without a value gives an empty item, so the rows line up', () => {

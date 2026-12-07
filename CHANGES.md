@@ -7,16 +7,14 @@
   answers (FHIR R4), every answer showed the nested items of the first answer, and a change was written to the first answer's nested item.
 - Fix: a read-only open-choice, and its PDF, shows an answer that is only free text (FHIR R4), not «Ikke besvart». Before, the text was only
   shown together with the «Annet» coding, so a calculated copy of «Annet» with text showed «Ikke besvart».
-- Fix: a repeating question with `sdf-item-repetition-context` gets the free text of a row with «Annet», not the «Annet» coding, which
-  showed as an empty answer.
 - The peer dependency on `dompurify` is a range, `^3.4.17`, instead of an exact version. An app can then keep the 3.4 version it has, and
   does not have to install a new one together with refero. refero itself is still built and tested with the newest version.
 - Behaviour change: calculated values follow HN-Skjema and FHIR R4. `sdf-calculatedExpression` is a calculated number: it is only evaluated
   on `integer`, `decimal` and `quantity` items, and without variables such as `%row`; on other items it does nothing. SDC
   `calculatedExpression` is unchanged and works on every item type. A calculated value gives all answers to a checkbox or a repeating item,
-  and only the first to other items; for open-choice the «Annet» coding is left out, so the free text is the answer. Before, refero wrote
-  every value, which HN-Skjema cut to one when the form was sent. Of 950 forms in Skjemadefinisjoner, none use `sdf-calculatedExpression` on
-  other item types.
+  and only the first to other items; for open-choice the «Annet» coding is left out, so the free text is the answer. A row source on a
+  question is the exception: each item keeps every answer of its row (see above). Before, refero wrote every value, which HN-Skjema cut to
+  one when the form was sent. Of 950 forms in Skjemadefinisjoner, none use `sdf-calculatedExpression` on other item types.
 - A group with `itemControl` `gtable` that repeats is shown as a table: one row per occurrence, one column per question. The rows can be
   copied (a group with a row source, see 26.1.0), which are read-only and can be sorted, or filled in by the person, with a button to add a
   row and a delete button per row. Each cell is the question's own component, so `hidden`, `enableWhen`, validation and value formatting
@@ -34,10 +32,10 @@
 - Behaviour change: every gtable is shown by the new table. An old gtable (no row source on the group, columns that copy flat lists from the
   whole response) shows one row with the copied lists in its cells, until the form is migrated to `sdf-item-repetition-context`. The old
   table is no longer used.
-- Behaviour change: a repeating question with `sdf-item-repetition-context` gets one item per element, each with one answer, as a group gets
-  one occurrence per element and as refero writes a question the person repeats. Before, it got one item with one answer per element, which
-  HN-Skjema rejects when the form is sent («Skjemaet inneholder ugyldige tegn eller verdier»). An element without a value gives an empty
-  item, so the rows still line up.
+- Behaviour change: a repeating question with `sdf-item-repetition-context` gets one item per element, as a group gets one occurrence per
+  element and as refero writes a question the person repeats. Before, it got one item with one answer per element, which HN-Skjema rejects
+  when the form is sent («Skjemaet inneholder ugyldige tegn eller verdier»). An element without a value gives an empty item, so the rows
+  still line up.
 
 ## 26.1.0
 
