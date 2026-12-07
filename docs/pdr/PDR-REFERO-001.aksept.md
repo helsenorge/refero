@@ -174,6 +174,16 @@ Status: `test` Nivå: `grensesnitt`
 
 Status: `test` Nivå: `brukerflate`
 
+## K18: A repeating question with a row source gets every answer of its row
+
+- **Gitt** a repeating group `barn` with a choice checkbox `barn.sykdom`, answered once with "Astma" and "Diabetes", and a repeating
+  readOnly choice `kopi` with the extension with expression `%resource.descendants().where(linkId='barn')` and SDC calc
+  `%row.item.where(linkId='barn.sykdom').answer.value`,
+- **når** the response is calculated,
+- **så** `kopi` has one item, with the answers "Astma" and "Diabetes".
+
+Status: `test` Nivå: `grensesnitt`
+
 ## Changelog
 
 | Date       | Who            | Change                                                                                                                 |
@@ -184,3 +194,4 @@ Status: `test` Nivå: `brukerflate`
 | 2026-12-02 | Reuben Ringdal | K8, K9: a repeating question gets one item per element, not one answer per element                                     |
 | 2026-12-03 | Reuben Ringdal | K4: SDC calc reads the row, sdf calc does not; K16: a calculated value gives as many answers as the item may hold      |
 | 2026-12-04 | Reuben Ringdal | K17: the nested items of a repeating question are shown with their own row                                             |
+| 2026-12-07 | Reuben Ringdal | K18: a repeating question with a row source gets every answer of its row, not only the first                           |

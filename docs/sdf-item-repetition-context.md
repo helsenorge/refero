@@ -16,14 +16,16 @@ descendant items (and to `calculatedExpression` on the item itself), as with SDC
 `sdf-calculatedExpression`, which HN-Skjema evaluates without variables.
 
 - **Repeating group:** one group occurrence per element. The children get their values from their own expressions.
-- **Repeating question:** one item per element, each with one answer, as for a question the person repeats. The value comes from the
-  question's own `calculatedExpression`, evaluated once per element; without one, an element that is a value or an answered question item is
-  used as it is. An element without a value gives an empty item, so the rows line up. Items nested under the answer are calculated and shown
-  per item.
+- **Repeating question:** one item per element, as for a question the person repeats. The value comes from the question's own
+  `calculatedExpression`, evaluated once per element; without one, an element that is a value or an answered question item is used as it is.
+  Each item gets all answers the expression returns for the element, whatever the control; an open-choice keeps «Annet» and the free text.
+  Copy from a question of the same type and control, so the copy can hold what the source holds. Items nested under the question are
+  calculated and shown with the first answer. An element without a value gives an empty item, so the rows line up.
 
 Values are set with SDC `calculatedExpression`. `sdf-calculatedExpression` is a calculated number only (`integer`, `decimal`, `quantity`)
-and cannot read the variable. A calculated value gives as many answers as the item may hold (FHIR R4 `repeats`): all for a checkbox or a
-repeating item, otherwise the first; for open-choice the «Annet» coding is left out, since the free text is the answer.
+and cannot read the variable. Outside a row source on the question itself, a calculated value gives as many answers as the item may hold
+(FHIR R4 `repeats`): all for a checkbox or a repeating item, otherwise the first; for open-choice the «Annet» coding is left out, since the
+free text is the answer.
 
 ## Content of a repetition is calculated
 
