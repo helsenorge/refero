@@ -18,6 +18,7 @@ import { useAppSelector } from '@/reducers';
 import { getFormDefinition } from '@/reducers/form';
 import { RequiredLevelSelector } from '@/reducers/selectors';
 import { getId, getLabelText, getSublabelText } from '@/util';
+import { findHelpItem } from '@/util/help';
 
 type Props = {
   item?: QuestionnaireItem;
@@ -62,6 +63,9 @@ export const ReferoLabel = ({
   const lblText = labelText ? labelText : getLabelText(item, onRenderMarkdown, questionnaire, resources);
   const id = getId(item?.id);
   const { level, errorLevelResources } = useAppSelector(state => RequiredLevelSelector(state, item, resources));
+  // The wrapper has the height of a label line, so the help button centers on the label text. Without a help button or extra label it
+  // would only take space: on a narrow screen it wraps below the label and pushes the field down.
+  const hasExtraLabelOrHelpButton = !!dateLabel || (!!item && !!findHelpItem(item));
 
   return (
     <>
@@ -86,12 +90,14 @@ export const ReferoLabel = ({
             <SafeText as="span" text={lblText} className={styles.referoLabel_safetext}></SafeText>
           </Label>
         </div>
-        <div className={styles.referoLabel_extraLabel_and_helpButton_wrapper}>
-          {dateLabel && <span className={styles.referoLabel_extraLabel}>{dateLabel}</span>}
-          <div className={styles.referoLabel_helpButton}>
-            <RenderHelpButton item={item} setIsHelpVisible={setIsHelpVisible} isHelpVisible={isHelpVisible} ariaLabeledBy={labelId} />
+        {hasExtraLabelOrHelpButton && (
+          <div className={styles.referoLabel_extraLabel_and_helpButton_wrapper}>
+            {dateLabel && <span className={styles.referoLabel_extraLabel}>{dateLabel}</span>}
+            <div className={styles.referoLabel_helpButton}>
+              <RenderHelpButton item={item} setIsHelpVisible={setIsHelpVisible} isHelpVisible={isHelpVisible} ariaLabeledBy={labelId} />
+            </div>
           </div>
-        </div>
+        )}
       </div>
       {children}
       {subLabelText && <SubLabel id={sublabelId} testId={sublabelTestId} subLabelText={subLabelText} />}

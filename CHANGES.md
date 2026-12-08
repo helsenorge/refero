@@ -1,5 +1,8 @@
 ## 26.0.11
 
+- Fix: no empty space between the label and the field on a narrow screen when the question has no help text and no extra label. The wrapper
+  for the help button has the height of a label line (26.0.7), and it was rendered even when empty, so on a narrow screen it wrapped below
+  the label and added about 36 px. It is now only rendered when there is a help button or an extra label.
 - Fix: a calculated or copied question under a group that `enableWhen` turns off has no answer. Before, only the question's own condition
   was checked, so the calculation wrote the value back after the reset had removed it, and the hidden value was submitted. The condition of
   every item above the question is now checked, per repetition.
