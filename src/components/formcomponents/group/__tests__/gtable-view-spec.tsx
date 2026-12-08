@@ -20,9 +20,25 @@ const copyOf = (linkId: string): QuestionnaireItem['extension'] => [
   },
 ];
 
-const render = async (q: Questionnaire): Promise<void> => {
-  await waitFor(async () => await renderRefero({ questionnaire: q, props: { resources } }));
+const render = async (q: Questionnaire, pdf = false): Promise<void> => {
+  await waitFor(async () => await renderRefero({ questionnaire: q, props: { resources, pdf } }));
 };
+
+const wideTable = (readOnly: boolean): Questionnaire => ({
+  resourceType: 'Questionnaire',
+  status: 'draft',
+  item: [
+    {
+      linkId: 'tabell',
+      text: 'Tabell',
+      type: 'group',
+      repeats: true,
+      readOnly,
+      extension: [gtable],
+      item: Array.from({ length: 11 }, (_, i) => ({ linkId: `tabell.k${i}`, text: `Kolonne ${i}`, type: 'string' as const })),
+    },
+  ],
+});
 
 describe('gtable view', () => {
   it('gives each cell its column header as label', async () => {
@@ -88,5 +104,47 @@ describe('gtable view', () => {
     });
     const table = await screen.findByRole('table');
     expect(within(table).getByRole('textbox')).toBeInTheDocument();
+  });
+
+  describe('on a 1280 px wide screen without touch', () => {
+    const matchMedia = window.matchMedia;
+    const ontouchstart = Object.getOwnPropertyDescriptor(window, 'ontouchstart');
+    beforeEach(() => {
+      Reflect.deleteProperty(window, 'ontouchstart');
+      window.matchMedia = (query: string): MediaQueryList =>
+        ({
+          matches: Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0) <= 1280,
+          media: query,
+          onchange: null,
+          addListener: () => undefined,
+          removeListener: () => undefined,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+          dispatchEvent: () => false,
+        }) as MediaQueryList;
+    });
+    afterEach(() => {
+      window.matchMedia = matchMedia;
+      if (ontouchstart) Object.defineProperty(window, 'ontouchstart', ontouchstart);
+    });
+
+    it('scrolls a wide read-only gtable sideways inside a region named after the table instead of growing past the form', async () => {
+      await render(wideTable(true));
+      const table = await screen.findByRole('table');
+      const region = screen.getByRole('region', { name: 'Tabell' });
+      expect(region).toContainElement(table);
+    });
+
+    it('does not put a gtable the person fills in in a scroll region, since it would cut off a dropdown list under the last row', async () => {
+      await render(wideTable(false));
+      await screen.findByRole('table');
+      expect(screen.queryByRole('region', { name: 'Tabell' })).not.toBeInTheDocument();
+    });
+
+    it('does not put the gtable in a scroll region in PDF view, since a scroll region cannot be scrolled on paper', async () => {
+      await render(wideTable(true), true);
+      await screen.findByRole('table');
+      expect(screen.queryByRole('region', { name: 'Tabell' })).not.toBeInTheDocument();
+    });
   });
 });

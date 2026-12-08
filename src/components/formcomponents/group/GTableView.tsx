@@ -2,7 +2,13 @@ import { useMemo, useState, type Dispatch } from 'react';
 
 import { shallowEqual } from 'react-redux';
 
-import { TableBody, Table as HnTable, SortDirection, simpleConfig } from '@helsenorge/designsystem-react/components/Table';
+import {
+  TableBody,
+  Table as HnTable,
+  SortDirection,
+  simpleConfig,
+  type BreakpointConfig,
+} from '@helsenorge/designsystem-react/components/Table';
 
 import commonStyles from '../common-styles.module.css';
 import RenderRepeatButton from '../repeat/RenderRepeatButton';
@@ -29,6 +35,11 @@ type Props = QuestionnaireComponentItemProps & {
 };
 
 const NO_VALUES: string[] = [];
+
+const SCREEN_LAYOUT: BreakpointConfig[] = [
+  { breakpoint: 'xl', variant: 'horizontalscroll', fallbackVariant: 'horizontalscroll' },
+  { breakpoint: 'sm', variant: 'block' },
+];
 
 /**
  * A group shown as a gtable: one row per occurrence of the group, one column per question. Only the first occurrence
@@ -100,7 +111,6 @@ const GTableView = ({ linkId, index, path, headerTag, pdf, isHelpVisible, setIsH
     }
   };
 
-  // The table is named after the group, and scrolls sideways in a focusable, named region when it is too wide.
   const tableName = item.text ?? item.linkId;
   const actionsHeader = deletable ? (
     <span className={commonStyles.visuallyHidden}>{resources?.tableActions ?? 'Handlinger'}</span>
@@ -120,9 +130,7 @@ const GTableView = ({ linkId, index, path, headerTag, pdf, isHelpVisible, setIsH
         className={`page_refero__table__gtable${editable ? ' page_refero__table__gtable--editable' : ''}`}
         testId="gtable"
         aria-label={tableName}
-        // The design system's simple layout: on wide screens the table may overflow the content column, centred, as the old
-        // gtable did; on small screens each row becomes label and value pairs, with the column header as each cell's label.
-        breakpointConfig={simpleConfig}
+        breakpointConfig={pdf || editable ? simpleConfig : SCREEN_LAYOUT}
         scrollAriaLabel={tableName}
       >
         {editable ? (
