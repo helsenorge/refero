@@ -27,6 +27,7 @@ import {
   getItemCopyVariableName,
   getRepetitionContextExtension,
   isItemCopyTarget,
+  isSdcCalculationAllowed,
 } from './extension';
 import { evaluateOnPrivateCopy, type FhirPathEnvVars } from './fhirpathHelper';
 import {
@@ -245,7 +246,10 @@ export function fhirPathItemType(item: QuestionnaireItem): FhirPathItemType {
       if (extension.url === Extensions.COPY_EXPRESSION_URL) {
         return FhirPathItemType.QUESTION_FHIRPATH_COPY;
       }
-      if (extension.url === Extensions.CALCULATED_EXPRESSION_URL || extension.url === Extensions.SDC_CALCULATED_EXPRESSION_URL) {
+      if (
+        extension.url === Extensions.CALCULATED_EXPRESSION_URL ||
+        (extension.url === Extensions.SDC_CALCULATED_EXPRESSION_URL && isSdcCalculationAllowed(item))
+      ) {
         return FhirPathItemType.QUESTION_FHIRPATH_SCORE;
       }
     }

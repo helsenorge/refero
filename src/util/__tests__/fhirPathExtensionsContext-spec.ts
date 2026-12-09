@@ -118,6 +118,7 @@ describe('FhirPathExtensions with context variables', () => {
             {
               linkId: 'copied',
               type: 'choice',
+              readOnly: true,
               extension: [
                 {
                   url: Extensions.SDC_CALCULATED_EXPRESSION_URL,

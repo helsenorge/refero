@@ -114,6 +114,7 @@ describe('FhirPathExtensions calculation options', () => {
     const bothExpressions = questionnaireWith({
       linkId: 'calculated',
       type: 'string',
+      readOnly: true,
       extension: [
         {
           url: Extensions.SDC_CALCULATED_EXPRESSION_URL,
@@ -153,6 +154,7 @@ describe('FhirPathExtensions calculation options', () => {
       const onlyCalculated = questionnaireWith({
         linkId: 'calculated',
         type: 'string',
+        readOnly: true,
         extension: [
           {
             url: Extensions.SDC_CALCULATED_EXPRESSION_URL,

@@ -11,14 +11,17 @@
   does not have to install a new one together with refero. refero itself is still built and tested with the newest version.
 - Behaviour change: calculated values follow HN-Skjema and FHIR R4. `sdf-calculatedExpression` is a calculated number: it is only evaluated
   on `integer`, `decimal` and `quantity` items, and without variables such as `%row`; on other items it does nothing. SDC
-  `calculatedExpression` works on every item type. An SDC value that does not fit the item type gives no answer, never a substitute: text in
-  a number, a non-boolean or an empty result in a boolean, a value that is not a FHIR date, dateTime or time, an object in a string, plain
-  text in a choice, and a copied answer of another type. Each such value is left out on its own, so a repeating item keeps the values that
-  fit, and decimal 0 is a value. Before, refero wrote 0, false, `NaN` or the text "[object Object]". `sdf-calculatedExpression` and
-  `cqf-expression` keep the old conversion and its options. A calculated value gives all answers to a checkbox or a repeating item, and only
-  the first to other items; for open-choice the «Annet» coding is left out, so the free text is the answer. A row source on a question is
-  the exception: each item keeps every answer of its row (see above). Before, refero wrote every value, which HN-Skjema cut to one when the
-  form was sent. Of 950 forms in Skjemadefinisjoner, none use `sdf-calculatedExpression` on other item types.
+  `calculatedExpression` works on every item type, but only on an item that is `readOnly` or hidden (`questionnaire-hidden` true); this is
+  read on the item itself, not from a group above it. On an item the person fills in it is not evaluated, so the answer is the person's, and
+  an `sdf-calculatedExpression` on the same item is used instead. Before, the calculation overwrote what the person typed. An SDC value that
+  does not fit the item type gives no answer, never a substitute: text in a number, a non-boolean or an empty result in a boolean, a value
+  that is not a FHIR date, dateTime or time, an object in a string, plain text in a choice, and a copied answer of another type. Each such
+  value is left out on its own, so a repeating item keeps the values that fit, and decimal 0 is a value. Before, refero wrote 0, false,
+  `NaN` or the text "[object Object]". `sdf-calculatedExpression` and `cqf-expression` keep the old conversion and its options. A calculated
+  value gives all answers to a checkbox or a repeating item, and only the first to other items; for open-choice the «Annet» coding is left
+  out, so the free text is the answer. A row source on a question is the exception: each item keeps every answer of its row (see above).
+  Before, refero wrote every value, which HN-Skjema cut to one when the form was sent. Of 950 forms in Skjemadefinisjoner, none use
+  `sdf-calculatedExpression` on other item types.
 - A group with `itemControl` `gtable` that repeats is shown as a table: one row per occurrence, one column per question. The rows can be
   copied (a group with a row source, see 26.1.0), which are read-only and can be sorted, or filled in by the person, with a button to add a
   row and a delete button per row. Each cell is the question's own component, so `hidden`, `enableWhen`, validation and value formatting
