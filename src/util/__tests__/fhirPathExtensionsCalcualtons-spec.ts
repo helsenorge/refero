@@ -75,11 +75,8 @@ describe('a calculated value becomes the answer of its item type', () => {
 });
 
 describe('an empty result', () => {
-  test('gives a boolean the answer false, also over an existing true', () => {
-    expect(firstAnswer(ItemType.BOOLEAN, EMPTY, { valueBoolean: true })).toEqual({ valueBoolean: false });
-  });
-
   test.each([
+    ['boolean', ItemType.BOOLEAN, { valueBoolean: true }],
     ['decimal', ItemType.DECIMAL, { valueDecimal: 1.23 }],
     ['integer', ItemType.INTEGER, { valueInteger: 9 }],
     ['date', ItemType.DATE, { valueDate: '2020-12-24' }],

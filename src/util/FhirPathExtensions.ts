@@ -25,7 +25,6 @@ import {
   getCopyExpressionText,
   getItemControlExtensionValue,
   getItemCopyVariableName,
-  getQuestionnaireUnitExtensionValue,
   getRepetitionContextExtension,
   isItemCopyTarget,
 } from './extension';
@@ -44,6 +43,7 @@ import {
   getResponseItemWithPath,
   type Path,
 } from './refero-core';
+import { answerFitsItemType, createQuantity, toSdcAnswer } from './sdcAnswer';
 import { isQuantity } from './typeguards';
 
 import { getDecimalValue } from '.';
@@ -535,15 +535,6 @@ export class FhirPathExtensions {
 
     return this.questionnaire?.item?.some(item => hasScoringInItem(item)) ?? false;
   }
-  private createQuantity(item: QuestionnaireItem, extension?: Coding, value?: number | string | undefined): Quantity {
-    return {
-      unit: extension?.display || '',
-      system: extension?.system || '',
-      code: extension?.code || '',
-      ...(value !== undefined && value !== null && { value: value || value === 0 ? getDecimalValue(item, Number(value)) : undefined }),
-    };
-  }
-
   private getResponseIndex(response: QuestionnaireResponse): ResponseIndex {
     if (this.responseIndex?.response !== response) {
       this.responseIndex = { response, index: new ResponseIndex(response) };
@@ -646,79 +637,21 @@ export class FhirPathExtensions {
         { ...this.getEnvVars(), ...(isSdfCalculated ? {} : envVars) },
         qItem.linkId
       );
-      const isCalculated = isSdfCalculated || expressionExtension.url === Extensions.SDC_CALCULATED_EXPRESSION_URL;
+      const isSdcCalculated = expressionExtension.url === Extensions.SDC_CALCULATED_EXPRESSION_URL;
+      const isCalculated = isSdfCalculated || isSdcCalculated;
       if (isResponseItemList(result)) {
         const copied = toPlainItems(result).flatMap(answersWithoutNestedItems);
-        const answers = isCalculated ? answersTheItemHolds(qItem, copied) : copied;
-        return { answers: answers.length > 0 ? answers : null, omitted: false };
+        const fitting = isSdcCalculated ? copied.filter(answer => answerFitsItemType(qItem, answer)) : copied;
+        const answers = isCalculated ? answersTheItemHolds(qItem, fitting) : fitting;
+        return { answers: answers.length > 0 ? answers : null, omitted: fitting.length === 0 && copied.length > 0 };
       }
       // Inside a repetition the first occurrence in the whole response belongs to another one, so nested items
       // are left to the caller, which keeps the ones of the occurrence being evaluated.
       const insideItemCopy = Object.keys(envVars).length > 0;
       const qrItem = insideItemCopy ? undefined : getAllResponseitemsByLinkIdAndQuestionnaireResponse(qItem.linkId, response);
-      const itemAnswer: QuestionnaireResponseItemAnswer[] = [];
-      switch (qItem.type) {
-        case itemType.BOOLEAN: {
-          const res: boolean[] = result.length === 0 ? [false] : result;
-          itemAnswer.push(...res.map((x: boolean): QuestionnaireResponseItemAnswer => ({ valueBoolean: Boolean(x) })));
-          break;
-        }
-
-        case itemType.DECIMAL:
-          itemAnswer.push(
-            ...result
-              .map((x: string | number | undefined) => this.toDecimalAnswer(qItem, x))
-              .filter((x): x is QuestionnaireResponseItemAnswer => x !== undefined)
-          );
-          break;
-
-        case itemType.INTEGER:
-          itemAnswer.push(
-            ...result
-              .map((x: string | number) => this.toIntegerAnswer(x))
-              .filter((x): x is QuestionnaireResponseItemAnswer => x !== undefined)
-          );
-          break;
-        case itemType.QUANTITY:
-          itemAnswer.push(
-            ...result.map((x: string | number | Quantity): QuestionnaireResponseItemAnswer => ({
-              valueQuantity: isQuantity(x) ? x : this.createQuantity(qItem, getQuestionnaireUnitExtensionValue(qItem), x),
-            }))
-          );
-          break;
-        case itemType.DATE:
-          itemAnswer.push(...result.map((x: string | number): QuestionnaireResponseItemAnswer => ({ valueDate: String(x) })));
-          break;
-        case itemType.DATETIME:
-          itemAnswer.push(...result.map((x: string | number): QuestionnaireResponseItemAnswer => ({ valueDateTime: String(x) })));
-          break;
-        case itemType.TIME:
-          itemAnswer.push(...result.map((x: string | number): QuestionnaireResponseItemAnswer => ({ valueTime: String(x) })));
-          break;
-        case itemType.STRING:
-        case itemType.TEXT: {
-          const res: Array<string | undefined> = result ?? [undefined];
-          itemAnswer.push(...res.map((x: string | number | undefined): QuestionnaireResponseItemAnswer => ({ valueString: String(x) })));
-          break;
-        }
-
-        case itemType.CHOICE:
-          itemAnswer.push(...result.map((x: Coding): QuestionnaireResponseItemAnswer => ({ valueCoding: x })));
-          break;
-        case itemType.OPENCHOICE:
-          // An open-choice answer is a Coding or free text (FHIR R4), e.g. «Annet» with its text; the text stays a string.
-          itemAnswer.push(
-            ...result.map((x: Coding | string): QuestionnaireResponseItemAnswer =>
-              typeof x === 'string' ? { valueString: x } : { valueCoding: x }
-            )
-          );
-          break;
-        case itemType.ATTATCHMENT:
-          itemAnswer.push(...result.map((x: Attachment): QuestionnaireResponseItemAnswer => ({ valueAttachment: x })));
-          break;
-        default:
-          break;
-      }
+      const itemAnswer = isSdcCalculated
+        ? result.map(value => toSdcAnswer(qItem, value)).filter((x): x is QuestionnaireResponseItemAnswer => x !== undefined)
+        : this.toLegacyAnswers(qItem, result);
       const qrItemAnswer = (isCalculated ? answersTheItemHolds(qItem, itemAnswer) : itemAnswer).map(
         (x: QuestionnaireResponseItemAnswer, index: number) => ({
           ...(x && { ...x }),
@@ -726,7 +659,7 @@ export class FhirPathExtensions {
         })
       );
       if (qrItemAnswer.length === 0) {
-        const omitted = result.length > 0 && (qItem.type === itemType.DECIMAL || qItem.type === itemType.INTEGER);
+        const omitted = result.length > 0 && (isSdcCalculated || qItem.type === itemType.DECIMAL || qItem.type === itemType.INTEGER);
         if (!qrItem?.[0]?.answer) {
           return { answers: null, omitted };
         }
@@ -739,6 +672,74 @@ export class FhirPathExtensions {
     }
     return { answers: null, omitted: false };
   };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private toLegacyAnswers(qItem: QuestionnaireItem, result: any[]): QuestionnaireResponseItemAnswer[] {
+    const itemAnswer: QuestionnaireResponseItemAnswer[] = [];
+    switch (qItem.type) {
+      case itemType.BOOLEAN: {
+        const res: boolean[] = result.length === 0 ? [false] : result;
+        itemAnswer.push(...res.map((x: boolean): QuestionnaireResponseItemAnswer => ({ valueBoolean: Boolean(x) })));
+        break;
+      }
+
+      case itemType.DECIMAL:
+        itemAnswer.push(
+          ...result
+            .map((x: string | number | undefined) => this.toDecimalAnswer(qItem, x))
+            .filter((x): x is QuestionnaireResponseItemAnswer => x !== undefined)
+        );
+        break;
+
+      case itemType.INTEGER:
+        itemAnswer.push(
+          ...result
+            .map((x: string | number) => this.toIntegerAnswer(x))
+            .filter((x): x is QuestionnaireResponseItemAnswer => x !== undefined)
+        );
+        break;
+      case itemType.QUANTITY:
+        itemAnswer.push(
+          ...result.map((x: string | number | Quantity): QuestionnaireResponseItemAnswer => ({
+            valueQuantity: isQuantity(x) ? x : createQuantity(qItem, x),
+          }))
+        );
+        break;
+      case itemType.DATE:
+        itemAnswer.push(...result.map((x: string | number): QuestionnaireResponseItemAnswer => ({ valueDate: String(x) })));
+        break;
+      case itemType.DATETIME:
+        itemAnswer.push(...result.map((x: string | number): QuestionnaireResponseItemAnswer => ({ valueDateTime: String(x) })));
+        break;
+      case itemType.TIME:
+        itemAnswer.push(...result.map((x: string | number): QuestionnaireResponseItemAnswer => ({ valueTime: String(x) })));
+        break;
+      case itemType.STRING:
+      case itemType.TEXT: {
+        const res: Array<string | undefined> = result ?? [undefined];
+        itemAnswer.push(...res.map((x: string | number | undefined): QuestionnaireResponseItemAnswer => ({ valueString: String(x) })));
+        break;
+      }
+
+      case itemType.CHOICE:
+        itemAnswer.push(...result.map((x: Coding): QuestionnaireResponseItemAnswer => ({ valueCoding: x })));
+        break;
+      case itemType.OPENCHOICE:
+        // An open-choice answer is a Coding or free text (FHIR R4), e.g. «Annet» with its text; the text stays a string.
+        itemAnswer.push(
+          ...result.map((x: Coding | string): QuestionnaireResponseItemAnswer =>
+            typeof x === 'string' ? { valueString: x } : { valueCoding: x }
+          )
+        );
+        break;
+      case itemType.ATTATCHMENT:
+        itemAnswer.push(...result.map((x: Attachment): QuestionnaireResponseItemAnswer => ({ valueAttachment: x })));
+        break;
+      default:
+        break;
+    }
+    return itemAnswer;
+  }
 
   private evaluateCalculatedExpressions(qr: QuestionnaireResponse): QuestionnaireResponse {
     const traverseItems = (
