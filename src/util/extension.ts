@@ -245,9 +245,13 @@ export function getQuestionnaireHiddenExtensionValue(item?: QuestionnaireItem): 
   return questionnaireHiddenExtension.valueBoolean;
 }
 
+export function isSdcCalculationAllowed(item?: QuestionnaireItem): boolean {
+  return item?.readOnly === true || getQuestionnaireHiddenExtensionValue(item) === true;
+}
+
 export function getCalculatedExpressionExtension(item?: QuestionnaireItem): Extension | undefined {
   const sdcExtension = getExtension(Extensions.SDC_CALCULATED_EXPRESSION_URL, item);
-  if (sdcExtension?.valueExpression?.expression) {
+  if (sdcExtension?.valueExpression?.expression && isSdcCalculationAllowed(item)) {
     return sdcExtension;
   }
   if (item?.type !== itemType.INTEGER && item?.type !== itemType.DECIMAL && item?.type !== itemType.QUANTITY) {

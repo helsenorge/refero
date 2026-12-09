@@ -19,7 +19,7 @@ const sumQuestionnaire = (sumExtensions: Extension[]): Questionnaire =>
   questionnaireOf(
     { linkId: 'a', type: 'decimal', text: 'a' },
     { linkId: 'b', type: 'decimal', text: 'b' },
-    { linkId: 'sum', type: 'decimal', text: 'sum', extension: sumExtensions }
+    { linkId: 'sum', type: 'decimal', text: 'sum', readOnly: true, extension: sumExtensions }
   );
 
 const withDecimal = (response: QuestionnaireResponse, linkId: string, value: number): QuestionnaireResponse =>
