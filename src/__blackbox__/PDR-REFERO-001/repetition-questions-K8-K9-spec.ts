@@ -31,7 +31,7 @@ describe('PDR-REFERO-001 K8: a repeating question gets one item per element, wit
       repeatingReadOnlyString(
         'alle-medisiner',
         [repetitionContext(ALL_MEDISIN), sdcCalc(ROW_NAVN)],
-        [{ linkId: 'alle-medisiner.dose', type: 'string', text: 'Dose', extension: [sdcCalc(ROW_DOSE)] }]
+        [{ linkId: 'alle-medisiner.dose', type: 'string', text: 'Dose', readOnly: true, extension: [sdcCalc(ROW_DOSE)] }]
       )
     );
 

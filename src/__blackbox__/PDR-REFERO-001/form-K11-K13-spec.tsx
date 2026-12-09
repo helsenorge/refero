@@ -17,6 +17,7 @@ import {
   repetitionContext,
   sdcCalc,
   sdfCalc,
+  readOnlyStringItem,
   stateOf,
   stringItem,
   type MedisinRow,
@@ -54,7 +55,10 @@ describe('PDR-REFERO-001 K11: no add or delete buttons', () => {
   const k1Form = (): Questionnaire =>
     questionnaireOf(
       medisinItem(),
-      kopiGroup({ extension: [repetitionContext(ALL_MEDISIN)], children: [stringItem('kopi.navn', 'Navn (kopi)', [sdcCalc(ROW_NAVN)])] })
+      kopiGroup({
+        extension: [repetitionContext(ALL_MEDISIN)],
+        children: [readOnlyStringItem('kopi.navn', 'Navn (kopi)', [sdcCalc(ROW_NAVN)])],
+      })
     );
 
   it('K11 (PDR-REFERO-001): the form from K1 shows two kopi with no add button for kopi, while medisin keeps its add button', async () => {
@@ -88,7 +92,7 @@ describe('PDR-REFERO-001 K13: a gtable goes to the right table', () => {
         ...kopiGroup({
           extension: [repetitionContext(ALL_MEDISIN)],
           children: [
-            stringItem('kopi.navn', 'Navn (kopi)', [sdcCalc(ROW_NAVN)]),
+            readOnlyStringItem('kopi.navn', 'Navn (kopi)', [sdcCalc(ROW_NAVN)]),
             stringItem('kopi.dose', 'Dose (kopi)', [sdfCalc(ROW_DOSE)]),
           ],
         }),

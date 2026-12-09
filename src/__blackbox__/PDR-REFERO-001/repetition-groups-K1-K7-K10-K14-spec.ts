@@ -15,6 +15,7 @@ import {
   newResponse,
   occurrencesOf,
   questionnaireOf,
+  readOnlyStringItem,
   repetitionContext,
   sdcCalc,
   sdfCalc,
@@ -32,7 +33,10 @@ const k1Questionnaire = (): ReturnType<typeof questionnaireOf> =>
 const k1WithNavn = (): ReturnType<typeof questionnaireOf> =>
   questionnaireOf(
     medisinItem(),
-    kopiGroup({ extension: [repetitionContext(ALL_MEDISIN)], children: [stringItem('kopi.navn', 'Navn (kopi)', [sdcCalc(ROW_NAVN)])] })
+    kopiGroup({
+      extension: [repetitionContext(ALL_MEDISIN)],
+      children: [readOnlyStringItem('kopi.navn', 'Navn (kopi)', [sdcCalc(ROW_NAVN)])],
+    })
   );
 
 const PINEX: MedisinRow = { navn: 'Pinex', dose: '500 mg' };
@@ -116,7 +120,7 @@ describe('PDR-REFERO-001 K4: SDC calc in a repetition reads its own row, sdf cal
       kopiGroup({
         extension: [repetitionContext(ALL_MEDISIN)],
         children: [
-          stringItem('kopi.dose', 'Dose (kopi)', [sdcCalc(ROW_DOSE)]),
+          readOnlyStringItem('kopi.dose', 'Dose (kopi)', [sdcCalc(ROW_DOSE)]),
           { linkId: 'kopi.lengde', type: 'integer', text: 'Lengde', extension: [sdfCalc(`${ROW_DOSE}.length()`)] },
           { linkId: 'kopi.antall', type: 'integer', text: 'Antall', extension: [sdfCalc(`${ALL_MEDISIN}.count()`)] },
         ],
@@ -159,7 +163,7 @@ describe('PDR-REFERO-001 K6: plain values give one repetition each', () => {
       kopiGroup({
         linkId: 'navneliste',
         extension: [repetitionContext("%resource.descendants().where(linkId='medisin.navn').answer.value")],
-        children: [stringItem('navneliste.navn', 'Navn', [sdcCalc('%row')])],
+        children: [readOnlyStringItem('navneliste.navn', 'Navn', [sdcCalc('%row')])],
       })
     );
 

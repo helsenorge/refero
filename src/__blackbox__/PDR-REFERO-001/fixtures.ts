@@ -61,6 +61,11 @@ export const stringItem = (linkId: string, text: string, extension?: Extension[]
   ...(extension ? { extension } : {}),
 });
 
+export const readOnlyStringItem = (linkId: string, text: string, extension?: Extension[]): QuestionnaireItem => ({
+  ...stringItem(linkId, text, extension),
+  readOnly: true,
+});
+
 export const kopiGroup = (opts: {
   extension?: Extension[];
   readOnly?: boolean;
