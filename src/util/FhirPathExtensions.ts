@@ -770,7 +770,8 @@ export class FhirPathExtensions {
         for (const qrItem of matches) {
           let newQrItem: QuestionnaireResponseItem = { ...qrItem };
 
-          const expressionExtension = this.getExpressionExtension(qItem, 'copy');
+          const calculatedAgainByScore = this.fhirScoreCache.has(qItem.linkId);
+          const expressionExtension = this.getExpressionExtension(qItem, calculatedAgainByScore ? 'copy' : 'calculated');
           const evaluated = expressionExtension
             ? this.evaluateExpressionDetailed(qItem, expressionExtension, response, envVars)
             : undefined;
