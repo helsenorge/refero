@@ -37,8 +37,8 @@ Status: `test` Nivå: `grensesnitt`
 
 ## K3: SDC calc in a repetition reads its own row
 
-- **Gitt** K1, where `kopi` has a string child `kopi.navn` with SDC calc `%row.item.where(linkId='medisin.navn').answer.value`, and the
-  second `medisin` has no answer to `medisin.navn`,
+- **Gitt** K1, where `kopi` has a readOnly string child `kopi.navn` with SDC calc `%row.item.where(linkId='medisin.navn').answer.value`, and
+  the second `medisin` has no answer to `medisin.navn`,
 - **når** the response is calculated,
 - **så** the first `kopi` has `kopi.navn` "Paracet" and the second `kopi` has no answer to `kopi.navn`; no value moves to another
   occurrence.
@@ -47,8 +47,8 @@ Status: `test` Nivå: `grensesnitt`
 
 ## K4: SDC calc in a repetition reads its own row, sdf calc does not
 
-- **Gitt** K1, where `kopi` has a string child `kopi.dose` with SDC calc `%row.item.where(linkId='medisin.dose').answer.value`, and an
-  integer child `kopi.lengde` with sdf calc `%row.item.where(linkId='medisin.dose').answer.value.length()`,
+- **Gitt** K1, where `kopi` has a readOnly string child `kopi.dose` with SDC calc `%row.item.where(linkId='medisin.dose').answer.value`, and
+  an integer child `kopi.lengde` with sdf calc `%row.item.where(linkId='medisin.dose').answer.value.length()`,
 - **når** the response is calculated,
 - **så** the two `kopi` occurrences have `kopi.dose` "1 g" and "400 mg", and `kopi.lengde` has no answer: sdf calc is evaluated without
   variables, as in HN-Skjema (changed from sdf calc reading the row, Reuben Ringdal, 2026-12-03).
@@ -67,7 +67,7 @@ Status: `test` Nivå: `grensesnitt`
 ## K6: Plain values give one repetition each
 
 - **Gitt** the medicine data, and a repeating readOnly group `navneliste` with the extension
-  `%resource.descendants().where(linkId='medisin.navn').answer.value` and a string child `navneliste.navn` with SDC calc `%row`,
+  `%resource.descendants().where(linkId='medisin.navn').answer.value` and a readOnly string child `navneliste.navn` with SDC calc `%row`,
 - **når** the response is calculated,
 - **så** `navneliste` has two occurrences with `navneliste.navn` "Paracet" and "Ibux".
 
@@ -84,8 +84,8 @@ Status: `test` Nivå: `grensesnitt`
 ## K8: A repeating question gets one item per element, with its own details
 
 - **Gitt** the medicine data, and a repeating readOnly string question `alle-medisiner` with the extension
-  `%resource.descendants().where(linkId='medisin')`, SDC calc `%row.item.where(linkId='medisin.navn').answer.value`, and a nested string
-  question `alle-medisiner.dose` with SDC calc `%row.item.where(linkId='medisin.dose').answer.value`,
+  `%resource.descendants().where(linkId='medisin')`, SDC calc `%row.item.where(linkId='medisin.navn').answer.value`, and a nested readOnly
+  string question `alle-medisiner.dose` with SDC calc `%row.item.where(linkId='medisin.dose').answer.value`,
 - **når** the response is calculated,
 - **så** `alle-medisiner` has two items with one answer each, "Paracet" with nested `alle-medisiner.dose` "1 g", and "Ibux" with nested
   `alle-medisiner.dose` "400 mg".
@@ -120,7 +120,7 @@ Status: `test` Nivå: `brukerflate`
 
 ## K12: SDC calc works outside repetitions
 
-- **Gitt** a decimal question `sum` with SDC calc
+- **Gitt** a readOnly decimal question `sum` with SDC calc
   `%resource.descendants().where(linkId='a').answer.value + %resource.descendants().where(linkId='b').answer.value`, and decimal questions
   `a` = 2 and `b` = 3,
 - **når** `b` is changed to 5,
@@ -184,14 +184,37 @@ Status: `test` Nivå: `brukerflate`
 
 Status: `test` Nivå: `grensesnitt`
 
+## K19: SDC calc only on a readOnly or hidden item
+
+- **Gitt** decimal questions `a` = 2 and `b` = 3, and three decimal questions with SDC calc
+  `%resource.descendants().where(linkId='a').answer.value + %resource.descendants().where(linkId='b').answer.value`: `låst` with `readOnly`
+  true, `skjult` hidden (`questionnaire-hidden` true) without `readOnly`, and `fri` with neither,
+- **når** the person types 10 in `fri`, and then `b` is changed to 5,
+- **så** `låst` and `skjult` are 5 before the change and 7 after it, and `fri` is 10 both times: an SDC calc on an item that is neither
+  readOnly nor hidden is not evaluated.
+
+Status: `test` Nivå: `grensesnitt`
+
+## K20: An SDC value that does not fit the item type gives no answer
+
+- **Gitt** a string question `tekst` answered "abc", and readOnly items with SDC calc
+  `%resource.descendants().where(linkId='tekst').answer.value`: an integer `heltall`, a decimal `desimal`, a boolean `sant`, a date `dato`
+  and a choice `valg`; and a readOnly boolean `tom` with SDC calc `%resource.descendants().where(linkId='finnes-ikke').answer.value`,
+- **når** the response is calculated,
+- **så** none of `heltall`, `desimal`, `sant`, `dato`, `valg` and `tom` has an answer: a value that cannot be converted to the item type,
+  and an empty result, give no answer, not a substitute such as 0 or false. sdf calc and cqf-expression are unchanged.
+
+Status: `test` Nivå: `grensesnitt`
+
 ## Changelog
 
-| Date       | Who            | Change                                                                                                                 |
-| ---------- | -------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-25 | Reuben Ringdal | First version                                                                                                          |
-| 2026-12-01 | Reuben Ringdal | K13: an old gtable goes to the new table and shows one row until the form is migrated; the old table is no longer used |
-| 2026-12-01 | Reuben Ringdal | Terms and criteria select with `descendants()`, not `repeat(item)`, which drops equal source occurrences               |
-| 2026-12-02 | Reuben Ringdal | K8, K9: a repeating question gets one item per element, not one answer per element                                     |
-| 2026-12-03 | Reuben Ringdal | K4: SDC calc reads the row, sdf calc does not; K16: a calculated value gives as many answers as the item may hold      |
-| 2026-12-04 | Reuben Ringdal | K17: the nested items of a repeating question are shown with their own row                                             |
-| 2026-12-07 | Reuben Ringdal | K18: a repeating question with a row source gets every answer of its row, not only the first                           |
+| Date       | Who            | Change                                                                                                                                                                                                                                                                     |
+| ---------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-25 | Reuben Ringdal | First version                                                                                                                                                                                                                                                              |
+| 2026-12-01 | Reuben Ringdal | K13: an old gtable goes to the new table and shows one row until the form is migrated; the old table is no longer used                                                                                                                                                     |
+| 2026-12-01 | Reuben Ringdal | Terms and criteria select with `descendants()`, not `repeat(item)`, which drops equal source occurrences                                                                                                                                                                   |
+| 2026-12-02 | Reuben Ringdal | K8, K9: a repeating question gets one item per element, not one answer per element                                                                                                                                                                                         |
+| 2026-12-03 | Reuben Ringdal | K4: SDC calc reads the row, sdf calc does not; K16: a calculated value gives as many answers as the item may hold                                                                                                                                                          |
+| 2026-12-04 | Reuben Ringdal | K17: the nested items of a repeating question are shown with their own row                                                                                                                                                                                                 |
+| 2026-12-07 | Reuben Ringdal | K18: a repeating question with a row source gets every answer of its row, not only the first                                                                                                                                                                               |
+| 2026-12-09 | Reuben Ringdal | Decided with David Alexander Ranvig 2026-12-09: an SDC calc is only evaluated on an item that is itself readOnly or hidden (new K19), and a value that does not fit the item type gives no answer (new K20). K3, K4, K6, K8 and K12: the items with SDC calc are readOnly. |
