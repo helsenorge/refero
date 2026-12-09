@@ -6,6 +6,7 @@ import { runCalculators } from '@/workers/helpers';
 
 const SDC = 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression';
 const SDF = 'http://ehelse.no/fhir/StructureDefinition/sdf-calculatedExpression';
+const COPY = 'http://hl7.org/fhir/StructureDefinition/cqf-expression';
 const HIDDEN = 'http://hl7.org/fhir/StructureDefinition/questionnaire-hidden';
 const REPETITION_CONTEXT = 'http://helsenorge.no/fhir/StructureDefinition/sdf-item-repetition-context';
 const DOUBLE_A = "%resource.descendants().where(linkId='a').answer.value * 2";
@@ -112,5 +113,15 @@ describe('SDC calculatedExpression in a row source', () => {
 
   it('does not calculate an item in a row that is neither readOnly nor hidden', () => {
     expect(copiedNames({})).toEqual([undefined, undefined]);
+  });
+
+  it('uses the SDC calculatedExpression of a row item that also has a cqf-expression, so each row gets its own answer', () => {
+    const copyOfAllNames: Extension = {
+      url: COPY,
+      valueString: "QuestionnaireResponse.descendants().where(linkId='medisin.navn').answer.value",
+    };
+    expect(
+      copiedNames({ readOnly: true, extension: [sdc("%row.item.where(linkId='medisin.navn').answer.value"), copyOfAllNames] })
+    ).toEqual([[{ valueString: 'Paracet' }], [{ valueString: 'Ibux' }]]);
   });
 });
