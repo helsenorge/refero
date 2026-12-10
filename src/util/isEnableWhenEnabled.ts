@@ -4,7 +4,7 @@ import { QuestionnaireItemEnableBehaviorCodes } from '@/types/fhirEnums';
 import {
   enableWhenMatchesAnswer,
   getQuestionnaireDefinitionItem,
-  getQuestionnaireResponseItemWithLinkid,
+  getQuestionnaireResponseItemsWithLinkidInContext,
   isInGroupContext,
   type Path,
 } from '@/util/refero-core';
@@ -20,19 +20,12 @@ export function isEnableWhenEnabled(
   enableWhen.forEach((enableWhen: QuestionnaireItemEnableWhen) => {
     const enableWhenQuestion = enableWhen.question;
     for (let i = 0; responseItems && i < responseItems.length; i++) {
-      let responseItem: QuestionnaireResponseItem | undefined = responseItems[i];
-      if (!isInGroupContext(path, responseItem, responseItems)) {
+      if (!isInGroupContext(path, responseItems[i], responseItems)) {
         continue;
       }
-      if (responseItem.linkId !== enableWhen.question) {
-        responseItem = getQuestionnaireResponseItemWithLinkid(enableWhenQuestion, responseItems[i], path);
+      for (const responseItem of getQuestionnaireResponseItemsWithLinkidInContext(enableWhenQuestion, responseItems[i], path)) {
+        enableMatches.push(enableWhenMatchesAnswer(enableWhen, responseItem.answer));
       }
-      if (!responseItem) {
-        continue;
-      }
-
-      const matchesAnswer = enableWhenMatchesAnswer(enableWhen, responseItem.answer);
-      enableMatches.push(matchesAnswer);
     }
   });
   return enableBehavior === QuestionnaireItemEnableBehaviorCodes.ALL

@@ -95,6 +95,24 @@ export function getQuestionnaireResponseItemWithLinkid(
   return undefined;
 }
 
+/**
+ * Every occurrence of linkId in responseItem that is in the context of referencePath: inside a repeating group on the
+ * path only the repetition on the path, elsewhere every repetition.
+ */
+export function getQuestionnaireResponseItemsWithLinkidInContext(
+  linkId: string | undefined,
+  responseItem: QuestionnaireResponseItem,
+  referencePath: Path[]
+): QuestionnaireResponseItem[] {
+  if (!responseItem) return [];
+  if (responseItem.linkId === linkId) return [responseItem];
+  const children = (siblings: QuestionnaireResponseItem[] | undefined): QuestionnaireResponseItem[] =>
+    (siblings ?? [])
+      .filter(child => isInGroupContext(referencePath, child, siblings ?? []))
+      .flatMap(child => getQuestionnaireResponseItemsWithLinkidInContext(linkId, child, referencePath));
+  return [...children(responseItem.item), ...(responseItem.answer ?? []).flatMap(answer => children(answer.item))];
+}
+
 export const getAllResponseitemsByLinkIdAndQuestionnaireResponse = (
   linkId: string | undefined,
   qr: QuestionnaireResponse | undefined | null
