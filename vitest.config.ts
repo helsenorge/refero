@@ -8,13 +8,13 @@ export default defineConfig(configEnv =>
   mergeConfig(
     viteConfig(configEnv),
     defineConfig({
-      root: path.resolve(__dirname, '.'),
+      root: path.resolve(import.meta.dirname, '.'),
       test: {
         testTimeout: 30000,
         include: ['src/**/*-spec.ts', 'src/**/*-spec.tsx'],
         globals: true,
         environment: 'jsdom',
-        setupFiles: [path.resolve(__dirname, 'test/setup-test.ts')],
+        setupFiles: [path.resolve(import.meta.dirname, 'test/setup-test.ts')],
         css: {
           modules: {
             classNameStrategy: 'non-scoped',
