@@ -56,6 +56,13 @@ describe('enableWhen on a question in a repeating group', () => {
     expect(isEnableWhenEnabled(exists, undefined, inContainer(outside), items)).toBe(true);
   });
 
+  it('with enableBehavior all, needs every repetition outside the group to match', () => {
+    const check = (...values: boolean[]): boolean =>
+      isEnableWhenEnabled(confirmed, 'all', inContainer(outside), [container(...values.map(repetition), other)]);
+    expect(check(true, false)).toBe(false);
+    expect(check(true, true)).toBe(true);
+  });
+
   it('checks only its own repetition inside the group', () => {
     const items = [container(repetition(false), repetition(true), other)];
     expect(isEnableWhenEnabled(confirmed, undefined, inContainer(inRepetition(0)), items)).toBe(false);

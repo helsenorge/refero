@@ -95,10 +95,6 @@ export function getQuestionnaireResponseItemWithLinkid(
   return undefined;
 }
 
-/**
- * Every occurrence of linkId in responseItem that is in the context of referencePath: inside a repeating group on the
- * path only the repetition on the path, elsewhere every repetition.
- */
 export function getQuestionnaireResponseItemsWithLinkidInContext(
   linkId: string | undefined,
   responseItem: QuestionnaireResponseItem,
