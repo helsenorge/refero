@@ -74,7 +74,7 @@ export const withTableRow = (table: RenderContext, row: number): RenderContext =
   return context;
 };
 
-export const withTableCell = (row: RenderContext, column: string): RenderContext => {
+export const withGroupCell = (row: RenderContext, column: string): RenderContext => {
   const context = new RenderContext(RenderContextType.None, '', [], undefined, row.ReadOnly);
   context.Column = column;
   return context;

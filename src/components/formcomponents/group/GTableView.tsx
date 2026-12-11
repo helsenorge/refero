@@ -42,7 +42,7 @@ const SCREEN_LAYOUT: BreakpointConfig[] = [
 ];
 
 /**
- * A group shown as a gtable: one row per occurrence of the group, one column per question. Only the first occurrence
+ * A group shown as a gtable: one row per occurrence of the group, one column per question or group. Only the first occurrence
  * renders the table. Like grid, the rows are the normal pipeline rendering the group's occurrences in a table
  * context (see GTableRowView); this component only works out the columns, the order and the frame around them.
  * - Copied occurrences (row source on the group) are read-only and can be sorted.
@@ -79,11 +79,15 @@ const GTableView = ({
 
   const columnHeaders = useMemo(
     () =>
-      columns.map(columnLinkId => ({
-        header: item?.item?.find(question => question.linkId === columnLinkId)?.text ?? columnLinkId,
-        sourceLinkId: columnLinkId,
-        summaryLinkId: columnLinkId,
-      })),
+      columns.map(columnLinkId => {
+        const question = item?.item?.find(child => child.linkId === columnLinkId);
+        return {
+          header: question?.text ?? columnLinkId,
+          sourceLinkId: columnLinkId,
+          summaryLinkId: columnLinkId,
+          sortable: question?.type !== 'group',
+        };
+      }),
     [item, columns]
   );
   const defaultSort = item && !editable ? getDefaultSortFromGTableItem(item, columnHeaders) : {};

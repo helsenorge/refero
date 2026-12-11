@@ -14,7 +14,7 @@ const render = async (questionnaire: Questionnaire, questionnaireResponse?: Ques
   await waitFor(async () => await renderRefero({ questionnaire, props: { resources, pdf, questionnaireResponse } }));
 };
 
-const form = (outer: Partial<QuestionnaireItem> = {}): Questionnaire => ({
+const form = (outer: Partial<QuestionnaireItem> = {}, details: Partial<QuestionnaireItem> = {}): Questionnaire => ({
   resourceType: 'Questionnaire',
   status: 'draft',
   item: [
@@ -31,6 +31,7 @@ const form = (outer: Partial<QuestionnaireItem> = {}): Questionnaire => ({
           linkId: 'detaljer',
           text: 'Detaljer',
           type: 'group',
+          ...details,
           item: [{ linkId: 'merknad', text: 'Merknad', type: 'string' }],
         },
         {
@@ -122,5 +123,29 @@ describe('gtable with groups as columns', () => {
     const [first] = outerRows();
     expect(within(first).getByText('Etter mat')).toBeInTheDocument();
     expect(within(within(first).getByTestId('gtable')).getByText('20')).toBeInTheDocument();
+  });
+
+  it('shows no buttons to add or delete a repeating group column in a read-only table', async () => {
+    await render(form({ readOnly: true }, { repeats: true }), response);
+    const table = outerTable();
+    expect(within(table).queryByRole('button', { name: /Legg til/ })).not.toBeInTheDocument();
+    expect(within(table).queryByRole('button', { name: /Slett/ })).not.toBeInTheDocument();
+  });
+
+  it('shows no buttons to add or delete a repeating group column in the pdf', async () => {
+    await render(form({}, { repeats: true }), response, true);
+    const table = outerTable();
+    expect(within(table).queryByRole('button', { name: /Legg til/ })).not.toBeInTheDocument();
+  });
+
+  it('does not offer to sort on a group column in a read-only table', async () => {
+    await render(form({ readOnly: true }), response);
+    const headers = within(outerTable())
+      .getAllByRole('columnheader')
+      .filter(header => header.closest('[data-testid="gtable"]') === outerTable());
+    const detaljer = headers.find(header => header.textContent === 'Detaljer');
+    const navn = headers.find(header => header.textContent === 'Navn');
+    expect(within(detaljer as HTMLElement).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(navn as HTMLElement).getByRole('button')).toBeInTheDocument();
   });
 });

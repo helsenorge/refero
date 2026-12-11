@@ -12,7 +12,7 @@ import GenerateQuestionnaireComponents, {
 import { useExternalRenderContext } from '@/context/externalRender/useExternalRender';
 import { useAppSelector } from '@/reducers';
 import { findQuestionnaireItem } from '@/reducers/selectors';
-import { withTableCell, withTableRow } from '@/util/renderContext';
+import { withGroupCell, withTableRow } from '@/util/renderContext';
 
 /**
  * One occurrence of a group shown as a gtable, as a table row: each column's question is rendered by its own
@@ -27,7 +27,7 @@ const GTableRowView = ({ linkId, path, index, pdf, renderContext }: Questionnair
   const groupCellContexts = useMemo(
     () =>
       new Map(
-        (item?.item ?? []).filter(child => child.type === 'group').map(child => [child.linkId, withTableCell(rowContext, child.linkId)])
+        (item?.item ?? []).filter(child => child.type === 'group').map(child => [child.linkId, withGroupCell(rowContext, child.linkId)])
       ),
     [item, rowContext]
   );

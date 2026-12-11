@@ -33,7 +33,10 @@
   form stays in place. Below 768 px each row of a read-only table becomes label and value pairs, whatever the table's width. A table the
   person fills in, and the PDF view, keep the design system's `simpleConfig` as before: a scroll region would cut off a dropdown list under
   the last row, and cannot be scrolled on paper. New optional resources: `tableRow` ("rad") and `tableActions` ("Handlinger").
-  `shouldValidate` takes an optional render context.
+- A group child of a gtable is a column. Its cell shows the group without its heading, since the column header names it, and its questions
+  with their labels. A gtable inside a gtable gets its own table in each row, with that row's occurrences, as the pdf from HN-Skjema does.
+  In a read-only table the cell is read-only, also a nested table and the buttons of a repeating group. A group column cannot be sorted on.
+  Before, a group child was not shown. `shouldValidate` takes an optional render context.
 - Behaviour change: a gtable without a sort code is no longer sorted on screen. The rows keep the order of the response, as in the PDF. A
   sort code (`TableOrderingColum`, `TableOrderingFunctions`) still sorts, and the person can sort by clicking a column header. Dates, times
   and numbers are sorted as such in the new table.

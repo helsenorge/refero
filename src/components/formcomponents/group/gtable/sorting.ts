@@ -10,6 +10,7 @@ export type Column = {
   header: string;
   sourceLinkId: string;
   summaryLinkId: string;
+  sortable?: boolean;
 };
 
 // CodeSystems you use to configure sorting on the gTable group
@@ -32,7 +33,8 @@ export function getDefaultSortFromGTableItem(
   const sortDir = mapOrderFnToDir(dirCode);
 
   const colCode = codes.find(c => c.system === TableOrderingColum)?.code;
-  const hasColumn = !!columns.find(c => c.summaryLinkId === colCode);
+  const sortableColumns = columns.filter(c => c.sortable !== false);
+  const hasColumn = !!sortableColumns.find(c => c.summaryLinkId === colCode);
 
   // Rows keep the order of the response unless the questionnaire asks for sorting. A direction without a
   // (valid) column still asks for it, and sorts by the first column.
@@ -40,7 +42,7 @@ export function getDefaultSortFromGTableItem(
     return { sortKey: colCode, sortDir: sortDir ?? SortDirection.asc };
   }
   if (sortDir) {
-    return { sortKey: columns[0]?.summaryLinkId, sortDir };
+    return { sortKey: sortableColumns[0]?.summaryLinkId, sortDir };
   }
   return {};
 }

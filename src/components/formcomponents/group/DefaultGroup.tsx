@@ -51,8 +51,12 @@ const DefaultGroup = ({ isHelpVisible, setIsHelpVisible, children, ...rest }: De
         {children}
       </div>
 
-      <RenderDeleteButton item={item} path={path} index={index} className="page_refero__deletebutton--margin-top" />
-      <RenderRepeatButton item={item} index={index} path={path} resources={resources} />
+      {!renderContext.ReadOnly && (
+        <>
+          <RenderDeleteButton item={item} path={path} index={index} className="page_refero__deletebutton--margin-top" />
+          <RenderRepeatButton item={item} index={index} path={path} resources={resources} />
+        </>
+      )}
     </section>
   );
 };
