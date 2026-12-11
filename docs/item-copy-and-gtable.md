@@ -31,9 +31,14 @@ so the path finds the nested item of that answer.
 
 ## gtable
 
-`itemControl` `gtable` on a repeating group shows its occurrences as a table: one row per occurrence, one column per question. It does not
-matter how the occurrences are filled in: copied rows are read-only and can be sorted, rows the person fills in are editable, with "add row"
-and a delete button per row.
+`itemControl` `gtable` on a repeating group shows its occurrences as a table: one row per occurrence, one column per question or group. It
+does not matter how the occurrences are filled in: copied rows are read-only and can be sorted, rows the person fills in are editable, with
+"add row" and a delete button per row.
+
+A group child is a column too. Its cell shows the group as anywhere else in the form, without its heading, since the column header names it,
+and its questions keep their labels. A gtable inside a gtable gets its own table in each row, with that row's occurrences. In a read-only
+table the cell is read-only too, also the nested table and the buttons of a repeating group. A group column cannot be sorted on. Display
+items are not columns.
 
 It is rendered like grid. `group/GTableView.tsx` (the first occurrence) draws the heading, the table and the column headers, and hands the
 rows to the normal pipeline with a table render context (`RenderContextType.Table`, owner = the group). Each occurrence of the owner is

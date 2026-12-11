@@ -27,7 +27,7 @@ import { useAppSelector } from '@/reducers';
 import { findQuestionnaireItem, getFlatMapResponseItemsForItemSelector, getResponseItemsSelector } from '@/reducers/selectors';
 import { getAnyCopyExtension, isItemCopyGroup } from '@/util/extension';
 import { shouldRenderDeleteButton, type Path } from '@/util/refero-core';
-import { createTableRenderContext } from '@/util/renderContext';
+import { createTableRenderContext, isTableColumn } from '@/util/renderContext';
 
 type Props = QuestionnaireComponentItemProps & {
   isHelpVisible: boolean;
@@ -42,20 +42,29 @@ const SCREEN_LAYOUT: BreakpointConfig[] = [
 ];
 
 /**
- * A group shown as a gtable: one row per occurrence of the group, one column per question. Only the first occurrence
+ * A group shown as a gtable: one row per occurrence of the group, one column per question or group. Only the first occurrence
  * renders the table. Like grid, the rows are the normal pipeline rendering the group's occurrences in a table
  * context (see GTableRowView); this component only works out the columns, the order and the frame around them.
  * - Copied occurrences (row source on the group) are read-only and can be sorted.
  * - Occurrences the person fills in are editable, with buttons to add and delete rows, in the order they were added.
  */
-const GTableView = ({ linkId, index, path, headerTag, pdf, isHelpVisible, setIsHelpVisible }: Props): React.JSX.Element | null => {
+const GTableView = ({
+  linkId,
+  index,
+  path,
+  headerTag,
+  pdf,
+  renderContext,
+  isHelpVisible,
+  setIsHelpVisible,
+}: Props): React.JSX.Element | null => {
   const item = useAppSelector(state => findQuestionnaireItem(state, linkId));
   const { resources } = useExternalRenderContext();
   // An old gtable (no row source, every column copies from the whole response) is read-only too: what the person typed
   // in a copy column would be overwritten by the next calculation. A table the person fills in may have a copied column.
   const questions = item?.item?.filter(child => child.type !== 'display' && child.type !== 'group') ?? [];
   const copiesColumns = questions.length > 0 && questions.every(question => !!getAnyCopyExtension(question));
-  const editable = !!item && !isItemCopyGroup(item) && !copiesColumns && !item.readOnly && !pdf;
+  const editable = !!item && !isItemCopyGroup(item) && !copiesColumns && !item.readOnly && !renderContext.ReadOnly && !pdf;
 
   const parentPath = useMemo(() => (path ?? []).slice(0, -1), [path]);
   const firstOccurrencePath = useMemo<Path[]>(() => [...parentPath, { linkId, index: 0 }], [parentPath, linkId]);
@@ -70,11 +79,15 @@ const GTableView = ({ linkId, index, path, headerTag, pdf, isHelpVisible, setIsH
 
   const columnHeaders = useMemo(
     () =>
-      columns.map(columnLinkId => ({
-        header: item?.item?.find(question => question.linkId === columnLinkId)?.text ?? columnLinkId,
-        sourceLinkId: columnLinkId,
-        summaryLinkId: columnLinkId,
-      })),
+      columns.map(columnLinkId => {
+        const question = item?.item?.find(child => child.linkId === columnLinkId);
+        return {
+          header: question?.text ?? columnLinkId,
+          sourceLinkId: columnLinkId,
+          summaryLinkId: columnLinkId,
+          sortable: question?.type !== 'group',
+        };
+      }),
     [item, columns]
   );
   const defaultSort = item && !editable ? getDefaultSortFromGTableItem(item, columnHeaders) : {};
@@ -119,13 +132,15 @@ const GTableView = ({ linkId, index, path, headerTag, pdf, isHelpVisible, setIsH
 
   return (
     <>
-      <GroupHeader
-        headerTag={headerTag}
-        isHelpVisible={isHelpVisible}
-        setIsHelpVisible={setIsHelpVisible}
-        item={item}
-        resources={resources}
-      />
+      {!isTableColumn(renderContext, linkId) && (
+        <GroupHeader
+          headerTag={headerTag}
+          isHelpVisible={isHelpVisible}
+          setIsHelpVisible={setIsHelpVisible}
+          item={item}
+          resources={resources}
+        />
+      )}
       <HnTable
         className={`page_refero__table__gtable${editable ? ' page_refero__table__gtable--editable' : ''}`}
         testId="gtable"

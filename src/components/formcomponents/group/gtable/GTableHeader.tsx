@@ -22,12 +22,13 @@ export const GTableHeader: React.FC<Props> = ({ columns, activeSortKey, sortDir,
       <TableRow className="page_refero__table__gtable__header__row">
         {columns.map(col => {
           const isActive = col.summaryLinkId === activeSortKey;
+          const isColumnSortable = isSortable && col.sortable !== false;
           return (
             <TableHeadCell
               key={col.summaryLinkId}
-              sortable={isSortable}
+              sortable={isColumnSortable}
               sortDir={isActive ? sortDir : undefined}
-              onClick={isSortable ? (): void => onSort?.(col.summaryLinkId) : undefined}
+              onClick={isColumnSortable ? (): void => onSort?.(col.summaryLinkId) : undefined}
               className="page_refero__table__gtable__header__row__cell"
             >
               {col.header}

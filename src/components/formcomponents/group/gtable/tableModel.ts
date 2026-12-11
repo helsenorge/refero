@@ -25,7 +25,7 @@ function descendantLinkIds(item: QuestionnaireItem): Set<string> {
 }
 
 /**
- * The questions shown as columns, by linkId: the group's questions without hidden ones. A question turned off by a
+ * The children shown as columns, by linkId: the group's questions and groups, without display items and hidden ones. A question turned off by a
  * condition on a question outside the group is off in every row, so its column is left out; that is checked once.
  * A condition inside the group can differ per row, so the column stays and the cells are empty where it is off.
  */
@@ -36,7 +36,7 @@ export function getVisibleColumns(
 ): string[] {
   const inGroup = descendantLinkIds(group);
   return (group.item ?? [])
-    .filter(question => question.type !== 'group' && question.type !== 'display' && !isHiddenItem(question))
+    .filter(question => question.type !== 'display' && !isHiddenItem(question))
     .filter(question => {
       if (!question.enableWhen?.length || question.enableWhen.some(condition => inGroup.has(condition.question))) return true;
       const path = createPathForItem(firstOccurrencePath, question, 0);
