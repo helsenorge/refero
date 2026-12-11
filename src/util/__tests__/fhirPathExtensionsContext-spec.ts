@@ -118,7 +118,13 @@ describe('FhirPathExtensions with context variables', () => {
             {
               linkId: 'copied',
               type: 'choice',
-              extension: [{ url: Extensions.CALCULATED_EXPRESSION_URL, valueString: SELECTED_CODING }],
+              readOnly: true,
+              extension: [
+                {
+                  url: Extensions.SDC_CALCULATED_EXPRESSION_URL,
+                  valueExpression: { language: 'text/fhirpath', expression: SELECTED_CODING },
+                },
+              ],
             },
           ],
         }) as Questionnaire;
@@ -219,7 +225,7 @@ describe('FhirPathExtensions with context variables', () => {
         item: [
           {
             linkId: 'broken',
-            type: 'string',
+            type: 'integer',
             extension: [{ url: Extensions.CALCULATED_EXPRESSION_URL, valueString: "item.where(linkId='a'" }],
           },
         ],

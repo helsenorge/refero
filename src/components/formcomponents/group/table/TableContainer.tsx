@@ -3,7 +3,6 @@ import type React from 'react';
 import type { QuestionnaireComponentItemProps } from '@/components/createQuestionnaire/GenerateQuestionnaireComponents';
 
 import GroupHeader from '../GroupHeader';
-import GTable from './tables/gtable';
 import { StandardTable } from './tables/table/StandardTable';
 import TableHn1 from './tables/table-hn1/TableHn1';
 import TableHn2 from './tables/table-hn2/TableHn2';
@@ -40,9 +39,6 @@ const TableContainer = ({ linkId, isHelpVisible, setIsHelpVisible, headerTag }: 
 
       case TableCodes.tableHn2:
         return <TableHn2 items={items} tableCodesCoding={tableCodesCoding} questionnaireResponse={questionnaireResponse} />;
-
-      case TableCodes.gtable:
-        return <GTable item={item} questionnaireResponse={questionnaireResponse} />;
 
       case TableCodes.table:
         return <StandardTable items={items} questionnaireResponse={questionnaireResponse} tableCodesCoding={tableCodesCoding} />;

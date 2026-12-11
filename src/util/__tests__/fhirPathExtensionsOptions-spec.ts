@@ -114,8 +114,12 @@ describe('FhirPathExtensions calculation options', () => {
     const bothExpressions = questionnaireWith({
       linkId: 'calculated',
       type: 'string',
+      readOnly: true,
       extension: [
-        { url: Extensions.CALCULATED_EXPRESSION_URL, valueString: "'fra calculatedExpression'" },
+        {
+          url: Extensions.SDC_CALCULATED_EXPRESSION_URL,
+          valueExpression: { language: 'text/fhirpath', expression: "'fra calculatedExpression'" },
+        },
         { url: Extensions.COPY_EXPRESSION_URL, valueString: "'fra copyExpression'" },
       ],
     });
@@ -147,7 +151,17 @@ describe('FhirPathExtensions calculation options', () => {
     });
 
     it('Should not change items that only carry one of the expressions', () => {
-      const onlyCalculated = questionnaireWith({ linkId: 'calculated', type: 'string', extension: calculated("'bare calculated'") });
+      const onlyCalculated = questionnaireWith({
+        linkId: 'calculated',
+        type: 'string',
+        readOnly: true,
+        extension: [
+          {
+            url: Extensions.SDC_CALCULATED_EXPRESSION_URL,
+            valueExpression: { language: 'text/fhirpath', expression: "'bare calculated'" },
+          },
+        ],
+      });
 
       for (const priority of ['legacy', 'copy-first', 'calculated-first'] as const) {
         expect(new FhirPathExtensions(onlyCalculated, { expressionPriority: priority }).calculateFhirScore(responseWith(1, 2))).toEqual({

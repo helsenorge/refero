@@ -99,13 +99,22 @@ describe('utils', () => {
       expect(result).toBe('-0^1-1^2^3');
     });
 
-    it('should create a suffix with indices from path only when repeats is false', () => {
+    it('should create a suffix with indices from path only when repeats is false and the index is 0', () => {
+      const path: Path[] = [
+        { linkId: 'link1', index: 1 },
+        { linkId: 'link2', index: 2 },
+      ];
+      const result = createIdSuffix(path, 0, false);
+      expect(result).toBe('-0^1-1^2');
+    });
+
+    it('should keep an index above 0 when repeats is false, since several answers can each hold the item', () => {
       const path: Path[] = [
         { linkId: 'link1', index: 1 },
         { linkId: 'link2', index: 2 },
       ];
       const result = createIdSuffix(path, 3, false);
-      expect(result).toBe('-0^1-1^2');
+      expect(result).toBe('-0^1-1^2^3');
     });
 
     it('should handle undefined path and return index only when repeats is true', () => {
@@ -113,8 +122,8 @@ describe('utils', () => {
       expect(result).toBe('^3');
     });
 
-    it('should handle empty path and return empty string when repeats is false', () => {
-      const result = createIdSuffix([], 3, false);
+    it('should handle empty path and return empty string when repeats is false and the index is 0', () => {
+      const result = createIdSuffix([], 0, false);
       expect(result).toBe('');
     });
 
