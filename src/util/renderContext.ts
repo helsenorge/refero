@@ -22,6 +22,7 @@ export class RenderContext {
   public Deletable?: boolean;
   /** Table, inside a row: the row number (from 1), so a field's name for screen readers can say which row it is in. */
   public Row?: number;
+  public Column?: string;
 
   constructor(
     renderContextType: RenderContextType = RenderContextType.None,
@@ -72,6 +73,15 @@ export const withTableRow = (table: RenderContext, row: number): RenderContext =
   context.Row = row;
   return context;
 };
+
+export const withTableCell = (row: RenderContext, column: string): RenderContext => {
+  const context = new RenderContext(RenderContextType.None, '', [], undefined, row.ReadOnly);
+  context.Column = column;
+  return context;
+};
+
+export const isTableColumn = (renderContext: RenderContext | undefined, linkId: string | undefined): boolean =>
+  !!linkId && renderContext?.Column === linkId;
 
 /** Whether an item is rendered in a table cell, where the column header is its title. */
 export const isInTable = (renderContext?: RenderContext): boolean => renderContext?.RenderContextType === RenderContextType.Table;
