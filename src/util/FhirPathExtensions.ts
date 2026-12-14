@@ -568,9 +568,10 @@ export class FhirPathExtensions {
     envVars: FhirPathEnvVars
   ): RepetitionElements | undefined {
     const extension = getRepetitionContextExtension(qItem);
-    if (!extension) return undefined;
+    const expression = extension?.valueExpression?.expression;
+    if (!extension || !expression) return undefined;
     const rowValues = evaluateOnPrivateCopy(
-      extension.valueExpression!.expression!,
+      expression,
       this.getEvaluationCopy(response),
       { ...this.getEnvVars(), ...envVars },
       qItem.linkId
