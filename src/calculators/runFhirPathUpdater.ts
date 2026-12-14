@@ -56,7 +56,6 @@ export const runFhirPathQrUpdater = async ({
       return JSON.stringify(currentOccurrences) !== JSON.stringify(repetition.items);
     });
     if (changedRepetitions.length > 0) {
-      // Occurrences are created and removed here, which the per-linkId answers below cannot express.
       dispatch(replaceItemCopiesAction(changedRepetitions));
     }
     const answerValues: AnswerValuesItemPayload = [];

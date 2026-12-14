@@ -17,15 +17,9 @@ import { findQuestionnaireItem } from '@/reducers/selectors';
 import { withGroupCell, withTableRow } from '@/util/renderContext';
 import { tableActionsText, tableRowText } from '@/util/tableTexts';
 
-/**
- * One occurrence of a group shown as a gtable, as a table row: each column's question is rendered by its own
- * component in the row's context, which says it is in a table (no title, read-only when the table is). Hidden and
- * enableWhen are decided by the components, so a question that is turned off in this row leaves its cell empty.
- */
 const GTableRowView = ({ linkId, path, index, pdf, renderContext }: QuestionnaireComponentItemProps): React.JSX.Element => {
   const item = useAppSelector(state => findQuestionnaireItem(state, linkId));
   const { resources } = useExternalRenderContext();
-  // One context per row, kept between renders so the memoized item components do not re-render because of it.
   const rowContext = useMemo(() => withTableRow(renderContext.ReadOnly, index + 1), [renderContext.ReadOnly, index]);
   const groupCellContexts = useMemo(
     () =>

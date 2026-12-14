@@ -21,7 +21,6 @@ const urin = (text: string, age?: number): QuestionnaireResponseItem => ({
 const tall = (value?: number): QuestionnaireResponseItem =>
   value === undefined ? { linkId: 'tall' } : { linkId: 'tall', answer: [{ valueInteger: value }] };
 
-/** Three Urin rows where the middle one has no age, four Tall repetitions where the second is empty. */
 const responseWithGaps = (): QuestionnaireResponse => ({
   resourceType: 'QuestionnaireResponse',
   status: 'in-progress',
@@ -51,7 +50,6 @@ const responseWithGaps = (): QuestionnaireResponse => ({
 
 const run = (): ReturnType<typeof runCalculators> => runCalculators({ questionnaire, questionnaireResponse: responseWithGaps() });
 
-/** Each occurrence as [value of child 1, value of child 2, ...], undefined where the child has no answer. */
 const rowsOf = (linkId: string): unknown[][] => {
   const copy = run().repetitions.find(c => c.linkId === linkId);
   expect(copy, `item copy for ${linkId}`).toBeDefined();
@@ -138,10 +136,8 @@ describe('Repetition context (sdf-item-repetition-context)', () => {
   it('applies the repetitions when a response is generated, before any answer is given', () => {
     const generated = generateQuestionnaireResponse(questionnaire);
     const occurrences = (linkId: string): number => (generated?.item ?? []).filter(item => item.linkId === linkId).length;
-    // One empty Urin occurrence gives one empty row; the age filter leaves none.
     expect(occurrences('s1')).toBe(1);
     expect(occurrences('s3')).toBe(0);
-    // Order follows the questionnaire.
     expect(generated?.item?.map(item => item.linkId)).toEqual([
       'kilde',
       's1',
@@ -166,8 +162,6 @@ describe('Repetition context (sdf-item-repetition-context)', () => {
   });
 });
 
-// runCalculators keeps the engine for a questionnaire between calculations, and the engine reuses results. A kept
-// engine must give what a new one gives.
 describe('Repetition context with the engine kept between calculations', () => {
   const fresh = (response: QuestionnaireResponse): ReturnType<typeof runCalculators> => {
     const options = resolveFhirPathCalculationOptions();

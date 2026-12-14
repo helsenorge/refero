@@ -2,17 +2,11 @@ import { RenderContextType } from '../constants/renderContextType';
 
 export class RenderContext {
   public RenderContextType: RenderContextType;
-  /** Grid: the column texts. Table: the linkIds of the questions shown as columns. */
   public Columns: string[];
-  /** The linkId of the group that owns the grid or table. */
   public Owner: string;
-  /** Every item rendered in this context is read-only, whatever the questionnaire says (for example a copied table). */
   public ReadOnly: boolean;
-  /** Table: the occurrences of the owner in display order (indexes), when the rows are sorted. */
   public Order?: number[];
-  /** Table: the rows have a column with delete buttons. */
   public Deletable?: boolean;
-  /** Table, inside a row: the row number (from 1), so a field's name for screen readers can say which row it is in. */
   public Row?: number;
   public Column?: string;
 
@@ -29,10 +23,6 @@ export class RenderContext {
   }
 }
 
-/**
- * The context a gtable gives its rows: the owning group's occurrences are rendered as rows, with the questions in
- * columns as cells. Like grid, the item components render themselves; the context only says where they are.
- */
 export const createTableRenderContext = ({
   owner,
   columns,
@@ -52,7 +42,6 @@ export const createTableRenderContext = ({
   return context;
 };
 
-/** The context for the cells of one row: in a table, read-only when the table is, with the row number. */
 export const withTableRow = (readOnly: boolean, row: number): RenderContext => {
   const context = new RenderContext(RenderContextType.Table, '', [], readOnly);
   context.Row = row;
@@ -68,9 +57,7 @@ export const withGroupCell = (row: RenderContext, column: string): RenderContext
 export const isTableColumn = (renderContext: RenderContext | undefined, linkId: string | undefined): boolean =>
   !!linkId && renderContext?.Column === linkId;
 
-/** Whether an item is rendered in a table cell, where the column header is its title. */
 export const isInTable = (renderContext?: RenderContext): boolean => renderContext?.RenderContextType === RenderContextType.Table;
 
-/** Whether the item is the group that owns the table, so its occurrences are rendered as the table's rows. */
 export const isTableRowOf = (renderContext: RenderContext | undefined, linkId: string | undefined): boolean =>
   isInTable(renderContext) && !!linkId && renderContext?.Owner === linkId && renderContext.Row === undefined;

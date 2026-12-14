@@ -20,7 +20,6 @@ type Props = {
   item?: QuestionnaireItem;
   path?: Array<Path>;
   mustShowConfirm?: boolean;
-  /** Text after the button text for screen readers only, for example which row it deletes ("rad 2"). */
   screenReaderSuffix?: string;
 };
 

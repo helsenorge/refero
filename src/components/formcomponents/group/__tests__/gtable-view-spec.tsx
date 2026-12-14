@@ -5,10 +5,6 @@ import type { Questionnaire, QuestionnaireItem } from 'fhir/r4';
 import { getResources } from '../../../../../preview/resources/referoResources';
 import commonStyles from '../../common-styles.module.css';
 
-// The gtable view: each cell has its column header as label (shown when the table becomes label/value pairs on small
-// screens), and an old gtable whose columns copy from the whole response is read-only, even where a copy column
-// lacks readOnly, since what the person typed would be overwritten by the next calculation.
-
 const resources = getResources('');
 const gtable = {
   url: 'http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl',

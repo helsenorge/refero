@@ -48,10 +48,6 @@ function evaluateUntilStable(
   return current;
 }
 
-/**
- * answerPad holds one answer list per linkId, written to every occurrence of it. repetitions holds the
- * occurrences produced by item copies, which differ per occurrence and replace the existing ones.
- */
 export interface CalculatorResult {
   answerPad: AnswerPad;
   repetitions: Repetitions[];

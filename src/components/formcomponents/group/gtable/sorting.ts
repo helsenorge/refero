@@ -30,8 +30,6 @@ export function getDefaultSortFromGTableItem(
   const sortableColumns = columns.filter(c => c.sortable);
   const hasColumn = sortableColumns.some(c => c.linkId === colCode);
 
-  // Rows keep the order of the response unless the questionnaire asks for sorting. A direction without a
-  // (valid) column still asks for it, and sorts by the first column.
   if (hasColumn) {
     return { sortKey: colCode, sortDir: sortDir ?? SortDirection.asc };
   }

@@ -132,7 +132,6 @@ export function newBooleanValueAsync(itemPath: Array<Path>, value: boolean, item
 }
 export const newAnswerValueAction = createAction<AnswerValueItemPayload>(NEW_ANSWER_VALUE);
 export const newAnswerValuesAction = createAction<AnswerValuesItemPayload>(NEW_ANSWER_VALUES);
-/** Replaces all occurrences of each copied item under its parent with the occurrences the item copy produced. */
 export const replaceItemCopiesAction = createAction<Repetitions[]>(REPLACE_ITEM_COPIES);
 
 export const newCodingValueAction = createAction<CodingValueItemPayload>(NEW_VALUE);

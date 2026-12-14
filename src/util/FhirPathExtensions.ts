@@ -68,16 +68,10 @@ export interface AnswerPad {
   [linkId: string]: number | undefined | string | Coding | boolean | Coding[] | Quantity | QuestionnaireResponseItemAnswer[] | null;
 }
 
-/**
- * The occurrences an item copy produced under one parent. The AnswerPad cannot carry these: it maps a linkId
- * to one answer list and writes that list to every occurrence.
- */
 export interface Repetitions {
-  /** Path to the parent item; empty for top level items. */
   parentPath: Path[];
   linkId: string;
   items: QuestionnaireResponseItem[];
-  /** The parent's children in questionnaire order, so a first occurrence can be inserted in the right place. */
   siblingOrder: string[];
 }
 
@@ -88,16 +82,11 @@ function isResponseItemList(result: unknown[]): result is QuestionnaireResponseI
   );
 }
 
-/**
- * rowValues are the elements of the repetition context as fhirpath.js returned them: response items carry its type
- * information, without which %row.item finds nothing, so they are what the variable is bound to.
- */
 interface RepetitionElements {
   rowValues: unknown[];
   extension: Extension;
 }
 
-/** fhirpath.js may attach bookkeeping properties to the objects it returns; a JSON round trip keeps plain FHIR. */
 function toPlainItems(items: QuestionnaireResponseItem[]): QuestionnaireResponseItem[] {
   return JSON.parse(JSON.stringify(items));
 }
@@ -107,7 +96,6 @@ function answersWithoutNestedItems(item: QuestionnaireResponseItem): Questionnai
   return (item.answer ?? []).map(({ item: _nested, ...answer }) => answer);
 }
 
-/** An unanswered response item; like generateQuestionnaireResponse, a question's children go under answer[0].item. */
 function emptyResponseItem(qItem: QuestionnaireItem): QuestionnaireResponseItem {
   const responseItem: QuestionnaireResponseItem = { linkId: qItem.linkId, ...(qItem.text && { text: qItem.text }) };
   if (!qItem.item?.length) return responseItem;
@@ -115,11 +103,6 @@ function emptyResponseItem(qItem: QuestionnaireItem): QuestionnaireResponseItem 
   return qItem.type === itemType.GROUP ? { ...responseItem, item: children } : { ...responseItem, answer: [{ item: children }] };
 }
 
-/**
- * Removes the answers of a copy's questions that their enableWhen turns off, so a question that is turned off has no
- * answer, as elsewhere in the form. A condition's question is looked up in the same copy first, then in the whole
- * response. The questions are checked in order, so a condition sees the answers already removed before it.
- */
 export function withoutDisabledAnswers(
   qItems: QuestionnaireItem[],
   children: QuestionnaireResponseItem[],
@@ -145,14 +128,9 @@ export function withoutDisabledAnswers(
   return result;
 }
 
-/** A response item's children: answer[0].item for a question with nested items, item otherwise. */
 export function getChildResponseItems(responseItem: QuestionnaireResponseItem): QuestionnaireResponseItem[] {
   return [...(responseItem.item ?? []), ...(responseItem.answer ?? []).flatMap(answer => answer.item ?? [])];
 }
-/**
- * Replaces the occurrences of each copied item under its parent, in place. The first occurrence's position is
- * kept; when there were none, the new ones go before the first sibling that comes later in the questionnaire.
- */
 export function applyRepetitions(
   response: QuestionnaireResponse,
   questionnaire: Questionnaire | null | undefined,
@@ -178,10 +156,6 @@ export function applyRepetitions(
   }
 }
 
-/**
- * The array the copied occurrences live in: the top level items, a group's item, or for a question with nested
- * items its answer[0].item, which is created (with an empty answer if needed) the first time a copy lands there.
- */
 function getOrCreateSiblingsForRepetitions(
   response: QuestionnaireResponse,
   questionnaire: Questionnaire | null | undefined,
@@ -208,10 +182,6 @@ function containsRepetitionTarget(items: QuestionnaireItem[] | undefined): boole
   return (items ?? []).some(item => isItemCopyTarget(item) || containsRepetitionTarget(item.item));
 }
 
-/**
- * A response with the item copies already applied, for a newly generated response: the calculations otherwise
- * only run when an answer changes, so until then each copied group would show its single template occurrence.
- */
 export function withRepetitionsApplied(questionnaire: Questionnaire, response: QuestionnaireResponse): QuestionnaireResponse {
   if (!containsRepetitionTarget(questionnaire.item)) return response;
   const engine = new FhirPathExtensions(questionnaire);
@@ -262,7 +232,6 @@ export class FhirPathExtensions {
   private questionnaireForExpressions?: Questionnaire;
   private options: ResolvedFhirPathCalculationOptions;
   private fhirScoreCache: Map<string, QuestionnaireItem> = new Map<string, QuestionnaireItem>();
-  /** linkIds of the items with sdf-item-repetition-context, known from the questionnaire. */
   private repetitionTargets: Set<string> = new Set<string>();
   /**
    * Recent results per linkId, with the expression and the signature of the response parts they were computed
@@ -285,10 +254,6 @@ export class FhirPathExtensions {
     this.traverseQuestionnaire(questionnaire);
   }
 
-  /**
-   * Repetition targets and the items under them are left out of fhirScoreCache: their expressions read the
-   * repetition's variable and only make sense per repetition, which evaluateCalculatedExpressions does.
-   */
   private traverseQuestionnaire(qItem: Questionnaire | QuestionnaireItem, insideRepetition = false): void {
     const isTarget = this.isOfTypeQuestionnaireItem(qItem) && isItemCopyTarget(qItem);
     if (isTarget) {
@@ -301,7 +266,6 @@ export class FhirPathExtensions {
       }
     }
 
-    // A repetition target's own calculatedExpression is evaluated per element, by buildRepetitions.
     if (insideRepetition || isTarget) {
       return;
     }
@@ -353,7 +317,6 @@ export class FhirPathExtensions {
    * where it is being called from.
    */
   private getExpressionExtension(qItem: QuestionnaireItem, legacyPreference: 'copy' | 'calculated'): Extension | undefined {
-    // FHIR R4: display items and groups cannot have an answer, so an expression on them is never evaluated.
     if (qItem.type === itemType.DISPLAY || qItem.type === itemType.GROUP) return undefined;
     const calculatedExtension = getCalculatedExpressionExtension(qItem);
     const copyExtension = getAnyCopyExtension(qItem);
@@ -422,10 +385,6 @@ export class FhirPathExtensions {
     return answerPad;
   }
 
-  /**
-   * The occurrences of every item copy target in a response produced by evaluateAllExpressions, grouped by
-   * parent. Item copies inside a copied group are part of the outer copy and are not listed separately.
-   */
   public collectRepetitions(questionnaireResponse: QuestionnaireResponse): Repetitions[] {
     const repetitions: Repetitions[] = [];
     const walk = (qItems: QuestionnaireItem[], qrItems: QuestionnaireResponseItem[], parentPath: Path[]): void => {
@@ -447,7 +406,6 @@ export class FhirPathExtensions {
     return repetitions;
   }
 
-  /** Copy and SDC calculated expressions may use valueExpression; other expressions are read from valueString only. */
   private getExpressionText(expressionExtension: Extension): string | undefined {
     return expressionExtension.url === Extensions.COPY_EXPRESSION_URL ||
       expressionExtension.url === Extensions.SDC_CALCULATED_EXPRESSION_URL
@@ -455,10 +413,6 @@ export class FhirPathExtensions {
       : expressionExtension.valueString;
   }
 
-  /**
-   * The elements of the item's sdf-item-repetition-context, or undefined when it has none. Evaluated against the
-   * shared private copy, so a target inside a repeating group does not clone the response once per outer row.
-   */
   private selectRepetitionElements(
     qItem: QuestionnaireItem,
     response: QuestionnaireResponse,
@@ -475,10 +429,6 @@ export class FhirPathExtensions {
     return { rowValues, extension };
   }
 
-  /**
-   * The answers for a repeating question's element: from the question's own calculatedExpression evaluated with the
-   * element bound, or else the element itself (a value, or a question item's answer). Every answer is kept.
-   */
   private answersForElement(
     qItem: QuestionnaireItem,
     variableName: string,
@@ -598,8 +548,6 @@ export class FhirPathExtensions {
     response: QuestionnaireResponse,
     envVars: FhirPathEnvVars = {}
   ): EvaluatedExpression {
-    // Not remembered inside a copied row: there the answers keep the nested items of the occurrence being evaluated,
-    // not those of the first occurrence in the response, so a result from outside the row does not fit.
     if (Object.keys(envVars).length > 0) {
       return this.computeExpression(qItem, expressionExtension, response, envVars);
     }
@@ -647,8 +595,6 @@ export class FhirPathExtensions {
         const answers = isCalculated ? answersTheItemHolds(qItem, fitting) : fitting;
         return { answers: answers.length > 0 ? answers : null, omitted: fitting.length === 0 && copied.length > 0 };
       }
-      // Inside a repetition the first occurrence in the whole response belongs to another one, so nested items
-      // are left to the caller, which keeps the ones of the occurrence being evaluated.
       const insideRepetition = Object.keys(envVars).length > 0;
       const qrItem = insideRepetition ? undefined : getAllResponseitemsByLinkIdAndQuestionnaireResponse(qItem.linkId, response);
       const itemAnswer = isSdcCalculated

@@ -43,18 +43,9 @@ const SCREEN_LAYOUT: BreakpointConfig[] = [
   { breakpoint: 'sm', variant: 'block' },
 ];
 
-/**
- * A group shown as a gtable: one row per occurrence of the group, one column per question or group. Only the first occurrence
- * renders the table. Like grid, the rows are the normal pipeline rendering the group's occurrences in a table
- * context (see GTableRowView); this component only works out the columns, the order and the frame around them.
- * - Copied occurrences (row source on the group) are read-only and can be sorted.
- * - Occurrences the person fills in are editable, with buttons to add and delete rows, in the order they were added.
- */
 const GTableView = ({ linkId, path, headerTag, pdf, renderContext, isHelpVisible, setIsHelpVisible }: Props): React.JSX.Element | null => {
   const item = useAppSelector(state => findQuestionnaireItem(state, linkId));
   const { resources } = useExternalRenderContext();
-  // An old gtable (no row source, every column copies from the whole response) is read-only too: what the person typed
-  // in a copy column would be overwritten by the next calculation. A table the person fills in may have a copied column.
   const questions = item?.item?.filter(child => child.type !== ItemType.DISPLAY && child.type !== ItemType.GROUP) ?? [];
   const copiesColumns = questions.length > 0 && questions.every(question => !!getAnyCopyExtension(question));
   const editable = !!item && !isItemCopyTarget(item) && !copiesColumns && !item.readOnly && !renderContext.ReadOnly && !pdf;
@@ -62,12 +53,10 @@ const GTableView = ({ linkId, path, headerTag, pdf, renderContext, isHelpVisible
   const parentPath = useMemo(() => (path ?? []).slice(0, -1), [path]);
   const firstOccurrencePath = useMemo<Path[]>(() => [...parentPath, { linkId, index: 0 }], [parentPath, linkId]);
 
-  // Narrow selectors: the table only re-renders when its columns, its number of rows or its sort values change.
   const columns = useAppSelector(
     state => (item ? getVisibleColumns(item, firstOccurrencePath, getResponseItemsSelector(state)) : NO_VALUES),
     shallowEqual
   );
-  // The group's occurrences under its parent, found the same way as for the rows and the repeat button.
   const rowCount = useAppSelector(state => getFlatMapResponseItemsForItemSelector(state, linkId, parentPath)?.length ?? 0);
 
   const columnHeaders = useMemo(
@@ -92,17 +81,14 @@ const GTableView = ({ linkId, path, headerTag, pdf, renderContext, isHelpVisible
   );
   const order = useMemo(() => (sortColumn ? getSortedOrder(sortValues, sortDir) : undefined), [sortColumn, sortValues, sortDir]);
 
-  // The column for the delete buttons is only there when a row can be deleted (never the first row).
   const deletable = !!item && editable && rowCount > 0 && shouldRenderDeleteButton(item, rowCount - 1);
 
-  // One context for the table, kept between renders so the memoized rows do not re-render because of it.
   const tableContext = useMemo(
     () => createTableRenderContext({ owner: linkId, columns, readOnly: !editable, order, deletable }),
     [linkId, columns, editable, order, deletable]
   );
   const items = useMemo(() => (item ? [item] : []), [item]);
 
-  // A table without rows or columns is not shown.
   if (!item || columns.length === 0 || rowCount === 0) {
     return null;
   }
@@ -144,7 +130,6 @@ const GTableView = ({ linkId, path, headerTag, pdf, renderContext, isHelpVisible
           <GTableHeader columns={columnHeaders} activeSortKey={sortKey} sortDir={sortDir} onSort={onSort} />
         )}
         <TableBody className="page_refero__table__gtable__body">
-          {/* The group's occurrences, rendered by the normal pipeline as rows (GTableRowView). */}
           <GenerateQuestionnaireComponents items={items} path={parentPath} pdf={pdf} renderContext={tableContext} />
         </TableBody>
       </HnTable>

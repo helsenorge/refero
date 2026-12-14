@@ -51,11 +51,8 @@ const Boolean = (props: Props): React.JSX.Element | null => {
 
   const dispatch = useAppDispatch();
   const { onRenderMarkdown, promptLoginMessage, globalOnChange, resources } = useExternalRenderContext();
-  // In a table the column header is the title: the checkbox keeps its label for screen readers only, with the row number.
   const inTable = isInTable(props.renderContext);
   const tableRowSuffix = inTable && props.renderContext.Row ? `, ${tableRowText(resources)} ${props.renderContext.Row}` : '';
-  // The design system Checkbox only renders labelTexts and passes no aria-label to the input, so in a table the label
-  // text stays (it names the checkbox) and is hidden visually with a class on the <label> (labelClassName).
   const tableLabelClassName = inTable ? styles.checkboxLabelHidden : undefined;
   const labelTextsInContext = [{ text: `${item?.text || ''}${tableRowSuffix}`, type: 'subdued' as const }];
   const { level, errorLevelResources } = useAppSelector(state => RequiredLevelSelector(state, item, resources));

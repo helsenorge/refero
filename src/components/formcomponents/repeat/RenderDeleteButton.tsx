@@ -14,7 +14,6 @@ type Props = {
   index?: number;
   item?: QuestionnaireItem;
   path?: Path[];
-  /** Text after the button text for screen readers only, for example which row it deletes ("rad 2"). */
   screenReaderSuffix?: string;
 };
 

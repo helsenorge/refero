@@ -195,12 +195,9 @@ function hasTooManyAttachments(questionnaireResponse: QuestionnaireResponse | nu
 const FormFillerPreview = (): React.JSX.Element => {
   const [lang, setLang] = useState<number>(0);
   const [store] = useState(() => reduxStore());
-  // Preview only: lets browser tests read the response without submitting.
   useEffect(() => {
     (window as unknown as { __referoStore?: unknown }).__referoStore = store;
   }, [store]);
-  // The default form shows gtable and item copying. ?file=<name> loads preview/skjema/local/<name>.json instead
-  // (a local folder, excluded from git, for forms that must not be committed). ?q=perf&n=200 loads a performance
   // test form with n calculations (&rows=1 adds an item copy gtable).
   const previewParams = new URLSearchParams(window.location.search);
   const localForms = import.meta.glob('./skjema/local/*.json', { eager: true, import: 'default' });
@@ -217,7 +214,6 @@ const FormFillerPreview = (): React.JSX.Element => {
   const [questionnaire] = useState<Questionnaire>(mainQuestionnaire);
   const [questionnaireResponse, setQuestionnaireResponse] = useState<QuestionnaireResponse>(parsedQuestionnaireResponse);
   const [showResponse, setShowResponse] = useState<boolean>(false);
-  // Renders the filled-in form the way the PDF is made, to see summaries that are only shown there (KunPdf).
   const [pdf, setPdf] = useState<boolean>(false);
   const handleSubmit = (questionnaireResponse: QuestionnaireResponse): void => {
     // eslint-disable-next-line no-console

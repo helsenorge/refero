@@ -9,7 +9,6 @@ type Props = {
   activeSortKey?: string;
   sortDir?: SortDirection;
   onSort?: (linkId: string) => void;
-  /** An extra header cell after the columns, for example a hidden header for a column of buttons. */
   trailingHeader?: React.ReactNode;
 };
 

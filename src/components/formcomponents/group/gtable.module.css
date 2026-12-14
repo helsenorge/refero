@@ -1,4 +1,3 @@
-/* The question's own box (padding, background and spacing) is not needed inside a cell. */
 .cell :global(.page_refero__component) {
   padding: 0;
   background: transparent;

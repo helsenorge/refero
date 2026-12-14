@@ -234,8 +234,6 @@ export const getValueIfDataReceiver = async (
     return undefined;
   }
   if (copyExtension) {
-    // The copy may be written in either form. The worker evaluates valueString, so the valueExpression form is passed on
-    // with its expression as valueString.
     const expression = getCopyExpressionText(copyExtension);
     let result = await evaluateFhirpathExpressionToGetString({ url: copyExtension.url, valueString: expression }, questionnaireResponse);
 

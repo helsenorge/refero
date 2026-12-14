@@ -40,8 +40,6 @@ const legacy: QuestionnaireItem = {
   item: [question('gammel.navn', copy("QuestionnaireResponse.descendants().where(linkId='medisin.navn').answer.value"))],
 };
 
-// Every group with itemControl gtable is shown by the gtable view, whether its rows are copied, filled in by the person,
-// or come from an old gtable whose columns copy flat lists (one row until the form is migrated).
 describe('gtable as a view', () => {
   it('is a group with a repetition context and gtable', () => {
     expect(isGTableView(copied)).toBe(true);

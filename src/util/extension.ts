@@ -282,50 +282,32 @@ export function getCopyExtension(item?: QuestionnaireItem, useLegacyValueString:
   return extension;
 }
 
-/** The copy extension in either form: valueString (legacy) or valueExpression. */
 export function getAnyCopyExtension(item?: QuestionnaireItem): Extension | undefined {
   return getCopyExtension(item) ?? getCopyExtension(item, false);
 }
 
-/** The expression text of a copy or calculated expression, in either form: valueString (legacy) or valueExpression. */
 export function getCopyExpressionText(extension?: Extension): string | undefined {
   return extension?.valueString ?? extension?.valueExpression?.expression;
 }
 
-/**
- * sdf-item-repetition-context, when it applies: on a repeating, read-only item, with an expression and a name.
- * Without readOnly or name the extension is ignored.
- */
 export function getRepetitionContextExtension(item?: QuestionnaireItem): Extension | undefined {
   if (!item?.repeats || !item.readOnly) return undefined;
   const extension = getExtension(Extensions.ITEM_REPETITION_CONTEXT_URL, item);
   return extension?.valueExpression?.expression && extension.valueExpression.name ? extension : undefined;
 }
 
-/** The variable each repetition's element is bound to, from Expression.name. */
 export function getItemCopyVariableName(extension?: Extension): string {
   return extension?.valueExpression?.name ?? 'row';
 }
 
-/** A group whose repetitions come from sdf-item-repetition-context: one occurrence per element of its expression. */
 export function isItemCopyGroup(item?: QuestionnaireItem): boolean {
   return item?.type === 'group' && !!getRepetitionContextExtension(item);
 }
 
-/**
- * A group with itemControl gtable, shown as a table: one row per occurrence of the group, its questions are the
- * columns. The occurrences come from sdf-item-repetition-context (read-only) or are filled in by the person
- * (editable cells). Every gtable is shown this way; an old gtable (no row source, columns that copy flat lists from
- * the whole response) is one row until the form is migrated.
- */
 export function isGTableView(item?: QuestionnaireItem): boolean {
   return item?.type === itemType.GROUP && getCodingTextTableValues(item).includes(TableCodes.gtable);
 }
 
-/**
- * Items whose repetitions come from sdf-item-repetition-context, so the user cannot add or remove them: groups get one
- * occurrence, questions one answer, per element.
- */
 export function isItemCopyTarget(item?: QuestionnaireItem): boolean {
   return !!getRepetitionContextExtension(item);
 }

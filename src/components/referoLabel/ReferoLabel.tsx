@@ -38,7 +38,6 @@ type Props = {
   afterLabelChildren?: React.JSX.Element | null;
   children?: React.ReactNode;
   formFieldTagId: string;
-  /** In a table the column header is the title: the label is kept for screen readers only. */
   renderContext?: RenderContext;
 };
 

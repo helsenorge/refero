@@ -18,7 +18,6 @@ const repetitionContext = (expression: string): QuestionnaireItem['extension'] =
   },
 ];
 
-// Medisin (navn, type, dose) is copied to Kopi. Dose is shown when "vis-dose" is ticked; Styrke only for a mikstur.
 const questionnaire: Questionnaire = {
   resourceType: 'Questionnaire',
   status: 'draft',
@@ -81,7 +80,6 @@ const response = (visDose: boolean): QuestionnaireResponse => ({
   ],
 });
 
-/** Each copied occurrence as { linkId: value }, only for the questions that have an answer. */
 const repeatedRows = (visDose: boolean): Record<string, string | undefined>[] => {
   const result = runCalculators({ questionnaire, questionnaireResponse: response(visDose) });
   const items = result.repetitions.find(c => c.linkId === 'kopi')?.items ?? [];
