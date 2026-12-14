@@ -413,7 +413,6 @@ export class FhirPathExtensions {
       for (const [key, value] of this.fhirScoreCache) {
         const expressionExtension = this.getExpressionExtension(value, 'calculated');
         if (!expressionExtension) continue;
-        if (this.itemCopyTargets.has(key)) continue; // its occurrences are returned by collectItemCopies
         answerPad[key] = this.evaluateExpressionDetailed(value, expressionExtension, questionnaireResponse).answers;
       }
     } finally {
@@ -466,10 +465,9 @@ export class FhirPathExtensions {
     envVars: FhirPathEnvVars
   ): SelectedItems | undefined {
     const extension = getRepetitionContextExtension(qItem);
-    const expression = extension?.valueExpression?.expression;
-    if (!extension || !expression) return undefined;
+    if (!extension) return undefined;
     const rowValues = evaluateOnPrivateCopy(
-      expression,
+      extension.valueExpression!.expression!,
       this.getEvaluationCopy(response),
       { ...this.getEnvVars(), ...envVars },
       qItem.linkId

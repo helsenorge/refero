@@ -29,6 +29,7 @@ import { getFormDefinition } from '@/reducers/form';
 import { findQuestionnaireItem, RequiredLevelSelector } from '@/reducers/selectors';
 import { isReadOnly, getId, getLabelText } from '@/util/index';
 import { isInTable } from '@/util/renderContext';
+import { tableRowText } from '@/util/tableTexts';
 
 export type Props = QuestionnaireComponentItemProps & {
   children?: React.ReactNode;
@@ -52,7 +53,7 @@ const Boolean = (props: Props): React.JSX.Element | null => {
   const { onRenderMarkdown, promptLoginMessage, globalOnChange, resources } = useExternalRenderContext();
   // In a table the column header is the title: the checkbox keeps its label for screen readers only, with the row number.
   const inTable = isInTable(props.renderContext);
-  const tableRowSuffix = inTable && props.renderContext.Row ? `, ${resources?.tableRow ?? 'rad'} ${props.renderContext.Row}` : '';
+  const tableRowSuffix = inTable && props.renderContext.Row ? `, ${tableRowText(resources)} ${props.renderContext.Row}` : '';
   // The design system Checkbox only renders labelTexts and passes no aria-label to the input, so in a table the label
   // text stays (it names the checkbox) and is hidden visually with a class on the <label> (labelClassName).
   const tableLabelClassName = inTable ? styles.checkboxLabelHidden : undefined;

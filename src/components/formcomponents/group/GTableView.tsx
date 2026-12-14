@@ -15,19 +15,21 @@ import RenderRepeatButton from '../repeat/RenderRepeatButton';
 import GroupHeader from './GroupHeader';
 import { GTableHeader } from './gtable/GTableHeader';
 import { getDefaultSortFromGTableItem } from './gtable/sorting';
-import { getSortedOrder, getSortValues, getVisibleColumns } from './gtable/tableModel';
+import { getColumnHeader, getSortedOrder, getSortValues, getVisibleColumns } from './gtable/tableModel';
 
 import styles from './gtable.module.css';
 
 import GenerateQuestionnaireComponents, {
   type QuestionnaireComponentItemProps,
 } from '@/components/createQuestionnaire/GenerateQuestionnaireComponents';
+import ItemType from '@/constants/itemType';
 import { useExternalRenderContext } from '@/context/externalRender/useExternalRender';
 import { useAppSelector } from '@/reducers';
 import { findQuestionnaireItem, getFlatMapResponseItemsForItemSelector, getResponseItemsSelector } from '@/reducers/selectors';
-import { getAnyCopyExtension, isItemCopyGroup } from '@/util/extension';
+import { getAnyCopyExtension, isItemCopyTarget } from '@/util/extension';
 import { shouldRenderDeleteButton, type Path } from '@/util/refero-core';
 import { createTableRenderContext, isTableColumn } from '@/util/renderContext';
+import { tableActionsText } from '@/util/tableTexts';
 
 type Props = QuestionnaireComponentItemProps & {
   isHelpVisible: boolean;
@@ -48,22 +50,14 @@ const SCREEN_LAYOUT: BreakpointConfig[] = [
  * - Copied occurrences (row source on the group) are read-only and can be sorted.
  * - Occurrences the person fills in are editable, with buttons to add and delete rows, in the order they were added.
  */
-const GTableView = ({
-  linkId,
-  path,
-  headerTag,
-  pdf,
-  renderContext,
-  isHelpVisible,
-  setIsHelpVisible,
-}: Props): React.JSX.Element | null => {
+const GTableView = ({ linkId, path, headerTag, pdf, renderContext, isHelpVisible, setIsHelpVisible }: Props): React.JSX.Element | null => {
   const item = useAppSelector(state => findQuestionnaireItem(state, linkId));
   const { resources } = useExternalRenderContext();
   // An old gtable (no row source, every column copies from the whole response) is read-only too: what the person typed
   // in a copy column would be overwritten by the next calculation. A table the person fills in may have a copied column.
-  const questions = item?.item?.filter(child => child.type !== 'display' && child.type !== 'group') ?? [];
+  const questions = item?.item?.filter(child => child.type !== ItemType.DISPLAY && child.type !== ItemType.GROUP) ?? [];
   const copiesColumns = questions.length > 0 && questions.every(question => !!getAnyCopyExtension(question));
-  const editable = !!item && !isItemCopyGroup(item) && !copiesColumns && !item.readOnly && !renderContext.ReadOnly && !pdf;
+  const editable = !!item && !isItemCopyTarget(item) && !copiesColumns && !item.readOnly && !renderContext.ReadOnly && !pdf;
 
   const parentPath = useMemo(() => (path ?? []).slice(0, -1), [path]);
   const firstOccurrencePath = useMemo<Path[]>(() => [...parentPath, { linkId, index: 0 }], [parentPath, linkId]);
@@ -82,13 +76,13 @@ const GTableView = ({
         const question = item?.item?.find(child => child.linkId === columnLinkId);
         return {
           linkId: columnLinkId,
-          header: question?.text ?? columnLinkId,
-          sortable: question?.type !== 'group',
+          header: getColumnHeader(question, columnLinkId),
+          sortable: question?.type !== ItemType.GROUP,
         };
       }),
     [item, columns]
   );
-  const defaultSort = item && !editable ? getDefaultSortFromGTableItem(item, columnHeaders) : {};
+  const [defaultSort] = useState(() => (item && !editable ? getDefaultSortFromGTableItem(item, columnHeaders) : {}));
   const [sortKey, setSortKey] = useState<string | undefined>(defaultSort.sortKey);
   const [sortDir, setSortDir] = useState<SortDirection>(defaultSort.sortDir ?? SortDirection.asc);
   const sortColumn = !editable && sortKey && columns.includes(sortKey) ? sortKey : undefined;
@@ -99,7 +93,7 @@ const GTableView = ({
   const order = useMemo(() => (sortColumn ? getSortedOrder(sortValues, sortDir) : undefined), [sortColumn, sortValues, sortDir]);
 
   // The column for the delete buttons is only there when a row can be deleted (never the first row).
-  const deletable = !!item && editable && Array.from({ length: rowCount }, (_, i) => i).some(i => shouldRenderDeleteButton(item, i));
+  const deletable = !!item && editable && rowCount > 0 && shouldRenderDeleteButton(item, rowCount - 1);
 
   // One context for the table, kept between renders so the memoized rows do not re-render because of it.
   const tableContext = useMemo(
@@ -123,9 +117,7 @@ const GTableView = ({
   };
 
   const tableName = item.text ?? item.linkId;
-  const actionsHeader = deletable ? (
-    <span className={commonStyles.visuallyHidden}>{resources?.tableActions ?? 'Handlinger'}</span>
-  ) : undefined;
+  const actionsHeader = deletable ? <span className={commonStyles.visuallyHidden}>{tableActionsText(resources)}</span> : undefined;
   const lastPath: Path[] = [...parentPath, { linkId, index: rowCount - 1 }];
 
   return (

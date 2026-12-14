@@ -1,7 +1,3 @@
-import type React from 'react';
-
-import type { QuestionnaireItem } from 'fhir/r4';
-
 import { RenderContextType } from '../constants/renderContextType';
 
 export class RenderContext {
@@ -10,10 +6,6 @@ export class RenderContext {
   public Columns: string[];
   /** The linkId of the group that owns the grid or table. */
   public Owner: string;
-  public RenderChildren?: (
-    children: QuestionnaireItem[],
-    renderItem: (item: QuestionnaireItem, renderContext: RenderContext) => React.JSX.Element | null
-  ) => React.JSX.Element[];
   /** Every item rendered in this context is read-only, whatever the questionnaire says (for example a copied table). */
   public ReadOnly: boolean;
   /** Table: the occurrences of the owner in display order (indexes), when the rows are sorted. */
@@ -28,16 +20,11 @@ export class RenderContext {
     renderContextType: RenderContextType = RenderContextType.None,
     owner: string = '',
     columns: string[] = [],
-    renderChildren?: (
-      children: QuestionnaireItem[],
-      renderItem: (item: QuestionnaireItem, renderContext: RenderContext) => React.JSX.Element | null
-    ) => React.JSX.Element[],
     readOnly: boolean = false
   ) {
     this.RenderContextType = renderContextType;
     this.Owner = owner;
     this.Columns = columns;
-    this.RenderChildren = renderChildren;
     this.ReadOnly = readOnly;
   }
 }
@@ -59,23 +46,21 @@ export const createTableRenderContext = ({
   order?: number[];
   deletable?: boolean;
 }): RenderContext => {
-  const context = new RenderContext(RenderContextType.Table, owner, columns, undefined, readOnly);
+  const context = new RenderContext(RenderContextType.Table, owner, columns, readOnly);
   context.Order = order;
   context.Deletable = deletable;
   return context;
 };
 
-/** The context for the cells of one row: the table's context with the row number. */
-export const withTableRow = (table: RenderContext, row: number): RenderContext => {
-  const context = new RenderContext(RenderContextType.Table, table.Owner, table.Columns, undefined, table.ReadOnly);
-  context.Order = table.Order;
-  context.Deletable = table.Deletable;
+/** The context for the cells of one row: in a table, read-only when the table is, with the row number. */
+export const withTableRow = (readOnly: boolean, row: number): RenderContext => {
+  const context = new RenderContext(RenderContextType.Table, '', [], readOnly);
   context.Row = row;
   return context;
 };
 
 export const withGroupCell = (row: RenderContext, column: string): RenderContext => {
-  const context = new RenderContext(RenderContextType.None, '', [], undefined, row.ReadOnly);
+  const context = new RenderContext(RenderContextType.None, '', [], row.ReadOnly);
   context.Column = column;
   return context;
 };

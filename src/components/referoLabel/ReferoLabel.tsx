@@ -20,6 +20,7 @@ import { getFormDefinition } from '@/reducers/form';
 import { RequiredLevelSelector } from '@/reducers/selectors';
 import { getId, getLabelText, getSublabelText } from '@/util';
 import { isInTable, type RenderContext } from '@/util/renderContext';
+import { tableRowText } from '@/util/tableTexts';
 
 type Props = {
   item?: QuestionnaireItem;
@@ -88,7 +89,7 @@ export const ReferoLabel = ({
       afterLabelChildren={afterLabelChildren}
     >
       <SafeText as="span" text={lblText} className={styles.referoLabel_safetext}></SafeText>
-      {inTable && renderContext?.Row && <span>{`, ${resources?.tableRow ?? 'rad'} ${renderContext.Row}`}</span>}
+      {inTable && renderContext?.Row && <span>{`, ${tableRowText(resources)} ${renderContext.Row}`}</span>}
     </Label>
   );
   const helpButton = (

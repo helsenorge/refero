@@ -1,4 +1,3 @@
-import type { TABLE_CODES_VALUES } from '../constants/tableTypes';
 import type { SidebarItem } from '../types/sidebar';
 import type { QuestionnaireItem, Extension, Element, Questionnaire, Coding } from 'fhir/r4';
 
@@ -6,6 +5,7 @@ import { Extensions } from '../constants/extensions';
 import itemControlConstants from '../constants/itemcontrol';
 import itemType from '../constants/itemType';
 import { PresentationButtonsType } from '../constants/presentationButtonsType';
+import { TableCodes, type TABLE_CODES_VALUES } from '../constants/tableTypes';
 import { getText } from '../util/index';
 import { hasCode, isTableCode } from './typeguards';
 
@@ -319,7 +319,7 @@ export function isItemCopyGroup(item?: QuestionnaireItem): boolean {
  * the whole response) is one row until the form is migrated.
  */
 export function isGTableView(item?: QuestionnaireItem): boolean {
-  return item?.type === 'group' && getCodingTextTableValues(item).includes('gtable');
+  return item?.type === itemType.GROUP && getCodingTextTableValues(item).includes(TableCodes.gtable);
 }
 
 /**
