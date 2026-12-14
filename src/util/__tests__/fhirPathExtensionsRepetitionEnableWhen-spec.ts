@@ -238,7 +238,7 @@ describe('A calculation outside a disabled repetition context', () => {
     expect(sumOf(store)).toEqual([3]);
 
     await answer(store, visKopi, false);
-    expect(sumOf(store)).not.toContain(3);
+    expect(sumOf(store)).toEqual([]);
 
     await answer(store, visKopi, true);
     expect(sumOf(store)).toEqual([3]);
@@ -267,6 +267,6 @@ describe('A calculation outside a disabled repetition context', () => {
         item: withInitial.item!.map(item => (item.linkId === 'kopi' ? { ...item, enableWhen: undefined } : item)),
       })
     ).toEqual([2]);
-    expect(sumAnswers(withInitial)).not.toContain(2);
+    expect(sumAnswers(withInitial)).toEqual([]);
   });
 });
