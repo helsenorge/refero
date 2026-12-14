@@ -640,7 +640,13 @@ const createWrapper = async (questionnaire: Questionnaire, props: Partial<Refero
   });
 };
 
-const ValidatedIntegerPlugin = ({ item, answer, idWithLinkIdAndItemIndex, pdf, resources: pluginResources }: PluginComponentProps): React.JSX.Element => {
+const ValidatedIntegerPlugin = ({
+  item,
+  answer,
+  idWithLinkIdAndItemIndex,
+  pdf,
+  resources: pluginResources,
+}: PluginComponentProps): React.JSX.Element => {
   const value = Array.isArray(answer) ? answer[0]?.valueInteger : answer?.valueInteger;
   const { errorMessage, refCallback } = usePluginValidation({ item, idWithLinkIdAndItemIndex, pdf, resources: pluginResources, value });
   return (

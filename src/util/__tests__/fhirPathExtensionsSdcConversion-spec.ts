@@ -69,7 +69,11 @@ describe('An SDC calculated value that does not fit the item type gives no answe
     ['url from a number', { type: 'url' }, '5'],
     ['url from a Reference', { type: 'url' }, REFERANSE],
     ['reference from text', { type: 'reference' }, TEKST],
-    ['reference from an object without reference or display', { type: 'reference' }, "%resource.descendants().where(linkId='kilde-ref').answer"],
+    [
+      'reference from an object without reference or display',
+      { type: 'reference' },
+      "%resource.descendants().where(linkId='kilde-ref').answer",
+    ],
   ])('%s', (_name, target, expression) => {
     expect(sdcValue(target, expression)).toBeNull();
   });

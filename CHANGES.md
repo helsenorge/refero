@@ -18,27 +18,28 @@
   that is not a FHIR date, dateTime or time, an object in a string, plain text in a choice, and a copied answer of another type. Each such
   value is left out on its own, so a repeating item keeps the values that fit, and decimal 0 is a value. A `url` takes text, and a
   `reference` takes an object with `reference` or `display`, of which only the fields of a Reference are kept. Before, refero wrote 0,
-  false, `NaN` or the text "[object Object]". `sdf-calculatedExpression` and `cqf-expression` keep the old conversion and its options. A calculated
-  value gives all answers to a checkbox or a repeating item, and only the first to other items; for open-choice the «Annet» coding is left
-  out, so the free text is the answer. A row source on a question is the exception: each item keeps every answer of its row (see above).
-  Before, refero wrote every value, which HN-Skjema cut to one when the form was sent. Of 950 forms in Skjemadefinisjoner, none use
-  `sdf-calculatedExpression` on other item types.
+  false, `NaN` or the text "[object Object]". `sdf-calculatedExpression` and `cqf-expression` keep the old conversion and its options. A
+  calculated value gives all answers to a checkbox or a repeating item, and only the first to other items; for open-choice the «Annet»
+  coding is left out, so the free text is the answer. A row source on a question is the exception: each item keeps every answer of its row
+  (see above). Before, refero wrote every value, which HN-Skjema cut to one when the form was sent. Of 950 forms in Skjemadefinisjoner, none
+  use `sdf-calculatedExpression` on other item types.
 - A group with `itemControl` `gtable` that repeats is shown as a table: one row per occurrence, one column per question. The rows can be
   copied (a group with a row source, see 26.1.0), which are read-only and can be sorted, or filled in by the person, with a button to add a
   row and a delete button per row. Each cell is the question's own component, so `hidden`, `enableWhen`, validation and value formatting
   work as in the rest of the form. A question with `hidden` is not a column, and a question turned off by a condition on a question outside
   the group is left out as a column. A table without rows is not shown.
 - In a table a question leaves out its title, since the column header is the title, and keeps its label for screen readers with the row
-  number ("Navn, rad 2"). Its help button stays visible in a cell the person fills in. The table is named after the group. On screens 768 px and wider, a read-only table sits in a focusable region
-  named after the table and scrolls sideways inside it when it is wider than the form, also on screens without touch, so the rest of the
-  form stays in place. Below 768 px each row of a read-only table becomes label and value pairs, whatever the table's width. A table the
-  person fills in, and the PDF view, keep the design system's `simpleConfig` as before: a scroll region would cut off a dropdown list under
-  the last row, and cannot be scrolled on paper. New optional resources: `tableRow` ("rad") and `tableActions` ("Handlinger").
+  number ("Navn, rad 2"). Its help button stays visible in a cell the person fills in. The table is named after the group. On screens 768 px
+  and wider, a read-only table sits in a focusable region named after the table and scrolls sideways inside it when it is wider than the
+  form, also on screens without touch, so the rest of the form stays in place. Below 768 px each row of a read-only table becomes label and
+  value pairs, whatever the table's width. A table the person fills in, and the PDF view, keep the design system's `simpleConfig` as before:
+  a scroll region would cut off a dropdown list under the last row, and cannot be scrolled on paper. New optional resources: `tableRow`
+  ("rad") and `tableActions` ("Handlinger").
 - A group child of a gtable is a column. Its cell shows the group without its heading, since the column header names it, and its questions
   with their labels. A gtable inside a gtable gets its own table in each row, with that row's occurrences, as the pdf from HN-Skjema does.
   In a read-only table the cell is read-only, also a nested table and the buttons of a repeating group. A group column cannot be sorted on.
-  Before, a group child was not shown. `shouldValidate` takes an optional render context. A plugin that validates with
-  `usePluginValidation` is not validated in a read-only table either, as the built-in components.
+  Before, a group child was not shown. `shouldValidate` takes an optional render context. A plugin that validates with `usePluginValidation`
+  is not validated in a read-only table either, as the built-in components.
 - Behaviour change: a gtable without a sort code is no longer sorted on screen. The rows keep the order of the response, as in the PDF. A
   sort code (`TableOrderingColum`, `TableOrderingFunctions`) still sorts, and the person can sort by clicking a column header. Dates, times
   and numbers are sorted as such in the new table.
