@@ -119,7 +119,7 @@ describe('PDR-REFERO-001 K21: a repetition context follows enableWhen', () => {
     expect(sum(store)).toEqual([3]);
   });
 
-  it('K21 (PDR-REFERO-001): when vis-kopi turns false, kopi has one occurrence without answers and sum has no answer', async () => {
+  it('K21 (PDR-REFERO-001): when vis-kopi turns false, kopi has one occurrence without values and sum has no answer', async () => {
     const store = await calculatedStore();
 
     await setVisKopi(store, false);

@@ -83,7 +83,7 @@ Not applicable.
 | Inside a repetition context, the question is outside the occurrence                  | Checked against all its answers in the whole response: the same for every repetition. HN-Skjemabygger warns about it. |
 | A question at any depth in a repetition                                              | Its answer is reset when it is off, in the rows where it is off.                                                      |
 | A repetition context whose own condition is false                                    | Not shown. One occurrence (or `questionnaire-minOccurs`) is kept, without values; a checkbox reads `false`.           |
-| A repetition context whose own condition points into its own rows                    | Not a row filter: when the first row is off, all rows are off. Use `.where()` in the expression to filter rows.       |
+| A repetition context whose own condition points into its own rows                    | When the first row is off, all rows are off; otherwise each row is checked on its own. Use `.where()` to filter rows. |
 | A repetition context that is turned on again                                         | Its occurrences are built again from the source, with their values.                                                   |
 | A boolean that is off                                                                | Reset to `false`, as everywhere in the form.                                                                          |
 
