@@ -81,11 +81,26 @@ In 26.2.0, compared with 26.0.x:
 
 ## Written by HN-Skjemabygger
 
-- «Hent data fra felt» writes `valueString` `QuestionnaireResponse.descendants().where(linkId='<question>').answer.value`.
-- A warning when a `cqf-expression` in a repetition context reads no repetition variable, and an error when it reads one that no repetition
-  context around it binds.
-- An error on an attachment with this extension.
-- A warning on a gtable whose columns use this extension and that has no repetition context.
+- «Hent data fra felt» writes `valueString` `QuestionnaireResponse.descendants().where(linkId='<question>').answer.value`, with the
+  itemControl code `data-receiver` and `readOnly` true.
+- Errors it reports:
+  - the extension on a `group` or `display`, or on a `url` or `reference` question, which gets no answer;
+  - the extension on an item that is a repetition context;
+  - an attachment with this extension, or any attachment in a repetition;
+  - an expression that reads a variable no repetition context around the item binds;
+  - a copy with another type, other options or another unit than the question it copies, or that cannot hold as many answers;
+  - on a `data-receiver` item: no copy, or a copied question that is not in the form; not `readOnly`; `required`; a score or sum code; an
+    `sdf-calculatedExpression` other than the copied question's.
+- Warnings:
+  - a copy outside a repetition on a question that is neither `readOnly` nor hidden, unless it is a `data-receiver` item;
+  - a copy in a repetition on a question that is not `readOnly`;
+  - a copy in a repetition that reads no repetition variable;
+  - a copy in a repeating group that is not a repetition context, so every occurrence gets the same answer;
+  - a copy and a calculated expression on the same item, unless it is a `data-receiver` item or a repetition context;
+  - a copied `quantity` without `questionnaire-unit`;
+  - a copy in a cycle of calculations that read each other;
+  - the extension more than once on the item;
+  - a gtable whose columns use this extension and that has no repetition context.
 
 ## Expected of HN-Skjema
 

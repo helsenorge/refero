@@ -102,7 +102,11 @@ In 26.2.0, compared with 26.0.x:
   author picks among the children that have text.
 - `{ "system": "http://helsenorge.no/fhir/CodeSystem/TableOrderingFunctions", "code": "ASC", "display": "Ascending" }`, or `DESC` with
   `Descending`.
-- An error when the group has one of the two codes without the other, and when a group that is not a table has either.
+- Errors it reports: one of the two codes without the other; either code on a group that is not a table; a column code that is not a
+  question shown in the table (a `display`, hidden, Kun PDF or `group` child, or no child); a direction other than `ASC`, `ASCENDING`,
+  `DESC` or `DESCENDING`, in any case.
+- Warnings: codes on an editable gtable. The screen ignores them there, but refero applies them in the PDF, where every gtable is read-only,
+  so this is a warning and not an error. Also a warning for more than one coding of the same system.
 
 ## Expected of HN-Skjema
 

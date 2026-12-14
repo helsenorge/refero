@@ -53,6 +53,9 @@ Not changed in 26.2.0. From 26.0.6, an expression that gives no date means no li
 
 - `valueString` `today()`, or `today() <operator> <number> <unit>`, for example `today() - 18 years`. It removes `minValue` or `maxValue`
   when it writes the matching extension.
+- Errors it reports: an expression that reads a variable other than the engine's own (`%context`, `%ucum`, `%factory`), or reads answers
+  (`answer` or `QuestionnaireResponse` outside a string), since the field then gets no limit.
+- Warnings: either extension more than once on the item.
 
 ## Expected of HN-Skjema
 

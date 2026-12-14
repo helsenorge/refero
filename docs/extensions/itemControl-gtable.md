@@ -105,9 +105,13 @@ In 26.2.0, compared with 26.0.x:
 
 - The itemControl extension with the coding `{ "system": "http://hl7.org/fhir/ValueSet/questionnaire-item-control", "code": "gtable" }`. It
   should write the CodeSystem URL once HN-Skjema accepts it (see below).
-- Errors it reports: a gtable that does not repeat; a child without text; table codes on a group that is not a table; one sort code without
-  the other.
-- A warning on an old gtable: no repetition context, and a column with a copy («Hent data fra felt»).
+- Errors it reports: `gtable` on an item that is not a group; a gtable that does not repeat; no `questionnaire-maxOccurs`, as on every
+  repeating item; no children; a child without text; children but no column, since all are `display`, hidden or Kun PDF; the errors on sort
+  codes in [table ordering](table-ordering.md#written-by-hn-skjemabygger).
+- Warnings: an old gtable, with no repetition context and a column with a copy («Hent data fra felt»); sort codes on an editable gtable,
+  which is a warning and not an error because refero applies them in the PDF; more than one coding of a sort system; the itemControl
+  extension more than once on the item.
+- Unlike the legacy tables, it does not require the children of a gtable to be `readOnly`.
 
 ## Expected of HN-Skjema
 

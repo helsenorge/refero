@@ -94,11 +94,24 @@ does not fit gives no answer.
 ## Written by HN-Skjemabygger
 
 - `valueExpression` with `language` `text/fhirpath` and `expression`, without `name`.
-- Only on an item that is `readOnly` or hidden: it reports the extension as an error on any other item, and removes it when an item stops
-  being `readOnly` or hidden.
-- A warning when an item has both this extension and `sdf-calculatedExpression`.
-- In a repetition context, the expressions listed in
-  [sdf-item-repetition-context](sdf-item-repetition-context.md#written-by-hn-skjemabygger).
+- Only on an item that is `readOnly` or hidden (`questionnaire-hidden` true). It removes the extension when an item stops being `readOnly`
+  or hidden.
+- Errors it reports:
+  - the extension on an item that is neither `readOnly` nor hidden;
+  - the extension on a `group` or `display`;
+  - `valueString` without `valueExpression.expression`, or an empty expression;
+  - `language` missing or not `text/fhirpath`;
+  - an attachment with this extension;
+  - an expression that reads a variable no repetition context around the item binds.
+- Warnings:
+  - both `valueString` and `valueExpression`, since refero evaluates `valueString`;
+  - this extension and `sdf-calculatedExpression` on the same item;
+  - this extension and a `cqf-expression` on the same item, unless it is a `data-receiver` item or a repetition context;
+  - a calculated `quantity` without `questionnaire-unit`;
+  - a calculated question in a repeating group that is not a repetition context, so every occurrence gets the same answer;
+  - a calculation in a cycle of calculations that read each other;
+  - the extension more than once on the item.
+- In a repetition context, also the rules in [sdf-item-repetition-context](sdf-item-repetition-context.md#written-by-hn-skjemabygger).
 
 ## Expected of HN-Skjema
 

@@ -66,11 +66,15 @@ Not applicable.
 
 ## Written by HN-Skjemabygger
 
-- It treats `resource`, `questionnaire`, `context`, `ucum` and `factory` as built-in and does not let a repetition context use them as its
-  name.
-- It reports an SDC `calculatedExpression` or a `cqf-expression` that reads a variable no repetition context around the item binds.
-- It reports a `cqf-expression` on the item with the repetition context itself as an error, since refero does not read it there.
-- It reports an `sdf-calculatedExpression` that reads any variable other than the built-in ones.
+- It treats `resource`, `questionnaire`, `context`, `ucum` and `factory` as built-in.
+- Errors it reports:
+  - a repetition context named after a built-in variable;
+  - an `sdf-item-repetition-context` expression that reads a variable no outer repetition context binds;
+  - an SDC `calculatedExpression` or a `cqf-expression` that reads a variable no repetition context around the item binds;
+  - a `cqf-expression` on the item with the repetition context itself, since refero does not read it there;
+  - an `sdf-calculatedExpression` that reads any variable other than the built-in ones;
+  - an `sdf-minvalue` or `sdf-maxvalue` that reads any variable other than `%context`, `%ucum` and `%factory`, or reads answers.
+- Warnings: a repetition context whose name hides an outer one.
 
 ## Expected of HN-Skjema
 

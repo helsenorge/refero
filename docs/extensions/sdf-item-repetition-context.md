@@ -14,7 +14,7 @@ allow it on `attachment`.
 
 | Element      | Card. | Rule                                                                                                                                                                                                                                                                                                        |
 | ------------ | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `language`   | 1..1  | `text/fhirpath`. refero does not read it. HN-Skjemabygger always writes it and reports any other value.                                                                                                                                                                                                     |
+| `language`   | 1..1  | `text/fhirpath`. refero does not read it. HN-Skjemabygger always writes it and reports a missing or other value.                                                                                                                                                                                            |
 | `expression` | 1..1  | FHIRPath, not empty.                                                                                                                                                                                                                                                                                        |
 | `name`       | 1..1  | The [repetition variable](README.md#glossary). A FHIRPath identifier (`[A-Za-z_][A-Za-z0-9_]*`), and not `resource`, `questionnaire`, `context`, `ucum` or `factory`. refero checks neither rule; see [expression variables](expression-variables.md) for what a name that equals a built-in variable does. |
 
@@ -134,16 +134,31 @@ the first answer; now each item gets every answer of its element.
   - `%row.descendants().where(linkId='<question>').answer.value.title`, to copy an attachment's file name into a `string` or `text`.
 - **Errors it reports:**
   - `repeats`, `readOnly`, `expression` or `name` missing;
-  - a name that is not an identifier, or is reserved;
-  - a language other than `text/fhirpath`;
-  - a question in a repetition without SDC `calculatedExpression` or `cqf-expression`;
-  - an expression that reads a variable no repetition context around it binds;
-  - an attachment in a repetition, or an attachment with an expression.
+  - a name that is not a FHIRPath identifier, or is reserved (`resource`, `questionnaire`, `context`, `ucum`, `factory`);
+  - `language` missing or not `text/fhirpath`;
+  - the extension on a `display` item;
+  - a `cqf-expression` on the item with the extension, which refero does not read there;
+  - no `questionnaire-maxOccurs`. The builder requires it on every repeating item, a repetition context too;
+  - a question in a repetition without SDC `calculatedExpression` or `cqf-expression`, unless it is a repetition context itself;
+  - an expression that reads a variable no repetition context around it binds: the extension's own expression, SDC `calculatedExpression` or
+    `cqf-expression`;
+  - a question that copies its value from the source with another type, other options or another unit than the source, or that cannot hold
+    as many answers as the source;
+  - an attachment in a repetition, or an attachment with this extension or an expression.
 - **Warnings:**
   - a name that hides an outer one;
   - a linkId in the expression that is not in the form;
+  - an expression that selects with `repeat()`, which merges equal elements;
+  - `questionnaire-minOccurs` or `required` on the item, which refero does not apply. There is no such warning for
+    `questionnaire-maxOccurs`, since the builder requires it;
+  - the item is under a repeating group that is not a repetition context;
+  - the parent is a question that can have several answers;
+  - a repeating group in a repetition without its own repetition context;
+  - a question in a repetition with `sdf-calculatedExpression` or `cqf-expression` that is not `readOnly`;
   - an `enableWhen` in a repetition that points outside it;
-  - a `cqf-expression` in a repetition that reads no repetition variable.
+  - a `cqf-expression` in a repetition that reads no repetition variable;
+  - the extension more than once on the item.
+- It allows nested items under a repeating question only when the question is a repetition context.
 
 ## Expected of HN-Skjema
 

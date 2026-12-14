@@ -77,10 +77,13 @@ In 26.2.0, compared with 26.0.x:
 ## Written by HN-Skjemabygger
 
 - `valueString` with the expression.
-- Errors it reports: an item that is not `integer`, `decimal` or `quantity`; an item that is not `readOnly` (only a warning inside a
-  repetition context); `minValue` or `maxValue` on the item; a linkId in the expression that is not in the form; an expression that reads
-  any variable other than the built-in ones.
-- A warning that the extension is deprecated, and one when the item also has SDC `calculatedExpression`.
+- Errors it reports: an empty `valueString`; an item that is not `integer`, `decimal` or `quantity`; an item that is not `readOnly`, also
+  when it is hidden (only a warning inside a repetition context); `minValue` or `maxValue` on the item; a linkId in the expression that is
+  not in the form; a linkId used twice in the form; an expression that reads any variable other than the built-in ones.
+- Warnings: the extension is deprecated; the item also has SDC `calculatedExpression`; the item also has a `cqf-expression`, unless it is a
+  `data-receiver` item or a repetition context; a calculated `quantity` without `questionnaire-unit`; the item is in a repeating group that
+  is not a repetition context, so every occurrence gets the same answer; the item is in a cycle of calculations that read each other; the
+  extension is on the item more than once.
 
 ## Expected of HN-Skjema
 

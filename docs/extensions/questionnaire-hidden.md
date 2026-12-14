@@ -55,7 +55,12 @@ In 26.2.0: it lets SDC `calculatedExpression` apply, and a hidden child is not a
 
 ## Written by HN-Skjemabygger
 
-- It allows SDC `calculatedExpression` on an item that is `readOnly` or hidden, and on no other.
+- It allows SDC `calculatedExpression` on an item that is `readOnly` or hidden, and reports it as an error on any other. Only
+  `questionnaire-hidden` counts, not Kun PDF.
+- Outside a repetition context it does not warn about a hidden question with a `cqf-expression` that is not `readOnly`.
+- It reports an `sdf-calculatedExpression` on an item that is not `readOnly` as an error, also when the item is hidden.
+- In a gtable, a hidden or Kun PDF child is not a column. It reports a gtable whose children are all `display`, hidden or Kun PDF as an
+  error, and a sort column that is one of them.
 
 ## Expected of HN-Skjema
 
