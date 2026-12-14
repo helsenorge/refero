@@ -28,7 +28,8 @@ The rules are defined in [docs/extensions](docs/extensions/README.md). Behaviour
   shown together with the «Annet» coding, so a calculated «Annet» with text showed «Ikke besvart».
 - Fix: a calculated or copied quantity (SDC `calculatedExpression`, `sdf-calculatedExpression` or `cqf-expression`) on an item without a
   `questionnaire-unit` no longer gets an empty `unit`, `system` and `code`, which is not valid FHIR. Each is left out when the unit does not
-  have it, as when the person fills in the quantity, so a unit with only a display gives only `unit`.
+  have it, as when the person fills in the quantity, so a unit with only a display gives only `unit`. Without a unit and a number, such as
+  for empty text, there is no answer instead of an empty `valueQuantity`.
 - Fix: a repetition context follows `enableWhen` like any other item. When its own condition turns it off, it keeps one occurrence (or
   `minOccurs`) with no answers, and its rows come back from the source when the condition turns it on again. In each row, a question or
   group at any depth that its condition turns off loses its answers. Before, the calculation wrote the rows and answers back after the reset

@@ -178,6 +178,14 @@ describe('A calculated or copied quantity without a unit', () => {
     expect(quantityKeys(calculate({ type: 'quantity' }, extension))).toEqual(['value']);
   });
 
+  it.each<[string, NonNullable<QuestionnaireItem['extension']>[number]]>([
+    ['SDC calculatedExpression', sdc("''")],
+    ['sdf-calculatedExpression', { url: SDF, valueString: "''" }],
+    ['cqf-expression', { url: CQF, valueString: "''" }],
+  ])('gives no answer for an empty text from %s', (_name, extension) => {
+    expect(calculate({ type: 'quantity' }, extension) ?? []).toEqual([]);
+  });
+
   it('gets only unit from a unit with only display', () => {
     const answers = calculate({ type: 'quantity', extension: [unit({ display: 'kg' })] }, sdc('3'));
 

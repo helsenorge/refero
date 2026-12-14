@@ -798,9 +798,10 @@ export class FhirPathExtensions {
         break;
       case itemType.QUANTITY:
         itemAnswer.push(
-          ...result.map((x: string | number | Quantity): QuestionnaireResponseItemAnswer => ({
-            valueQuantity: isQuantity(x) ? x : createQuantity(qItem, x),
-          }))
+          ...result.flatMap((x: string | number | Quantity): QuestionnaireResponseItemAnswer[] => {
+            const valueQuantity = isQuantity(x) ? x : createQuantity(qItem, x);
+            return Object.keys(valueQuantity).length > 0 ? [{ valueQuantity }] : [];
+          })
         );
         break;
       case itemType.DATE:
