@@ -16,8 +16,9 @@
   an `sdf-calculatedExpression` on the same item is used instead. Before, the calculation overwrote what the person typed. An SDC value that
   does not fit the item type gives no answer, never a substitute: text in a number, a non-boolean or an empty result in a boolean, a value
   that is not a FHIR date, dateTime or time, an object in a string, plain text in a choice, and a copied answer of another type. Each such
-  value is left out on its own, so a repeating item keeps the values that fit, and decimal 0 is a value. Before, refero wrote 0, false,
-  `NaN` or the text "[object Object]". `sdf-calculatedExpression` and `cqf-expression` keep the old conversion and its options. A calculated
+  value is left out on its own, so a repeating item keeps the values that fit, and decimal 0 is a value. A `url` takes text, and a
+  `reference` takes an object with `reference` or `display`, of which only the fields of a Reference are kept. Before, refero wrote 0,
+  false, `NaN` or the text "[object Object]". `sdf-calculatedExpression` and `cqf-expression` keep the old conversion and its options. A calculated
   value gives all answers to a checkbox or a repeating item, and only the first to other items; for open-choice the «Annet» coding is left
   out, so the free text is the answer. A row source on a question is the exception: each item keeps every answer of its row (see above).
   Before, refero wrote every value, which HN-Skjema cut to one when the form was sent. Of 950 forms in Skjemadefinisjoner, none use

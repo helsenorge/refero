@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Coding, Questionnaire, QuestionnaireItem, QuestionnaireResponse, QuestionnaireResponseItemAnswer } from 'fhir/r4';
+import type { Coding, Questionnaire, QuestionnaireItem, QuestionnaireResponse, QuestionnaireResponseItemAnswer, Reference } from 'fhir/r4';
 
 import { runCalculators } from '@/workers/helpers';
 
@@ -9,6 +9,8 @@ const SDF = 'http://ehelse.no/fhir/StructureDefinition/sdf-calculatedExpression'
 const LAV: Coding = { system: 'urn:test', code: 'lav', display: 'Lav' };
 const TEKST = "%resource.descendants().where(linkId='tekst').answer.value";
 const VALG = "%resource.descendants().where(linkId='kilde-valg').answer.value";
+const REFERANSE = "%resource.descendants().where(linkId='kilde-ref').answer.value";
+const PASIENT: Reference = { reference: 'Patient/1', display: 'Ola' };
 
 type Target = Pick<QuestionnaireItem, 'type' | 'repeats'>;
 
@@ -27,6 +29,7 @@ function calculate(
     item: [
       { linkId: 'tekst', text: 'Tekst', type: 'string' },
       { linkId: 'kilde-valg', text: 'Valg', type: 'choice' },
+      { linkId: 'kilde-ref', text: 'Referanse', type: 'reference' },
       { linkId: 'mal', text: 'Mål', readOnly: true, extension: [extension], ...target },
     ],
   };
@@ -36,6 +39,7 @@ function calculate(
     item: [
       { linkId: 'tekst', answer: [{ valueString: 'abc' }] },
       { linkId: 'kilde-valg', answer: [{ valueCoding: LAV }] },
+      { linkId: 'kilde-ref', answer: [{ valueReference: PASIENT }] },
       { linkId: 'mal' },
     ],
   };
@@ -62,6 +66,10 @@ describe('An SDC calculated value that does not fit the item type gives no answe
     ['choice from text', { type: 'choice' }, TEKST],
     ['open-choice from a number', { type: 'open-choice' }, '5'],
     ['integer from a response item that holds text', { type: 'integer' }, "%resource.descendants().where(linkId='tekst')"],
+    ['url from a number', { type: 'url' }, '5'],
+    ['url from a Reference', { type: 'url' }, REFERANSE],
+    ['reference from text', { type: 'reference' }, TEKST],
+    ['reference from an object without reference or display', { type: 'reference' }, "%resource.descendants().where(linkId='kilde-ref').answer"],
   ])('%s', (_name, target, expression) => {
     expect(sdcValue(target, expression)).toBeNull();
   });
@@ -88,6 +96,9 @@ describe('An SDC calculated value that does not fit the item type gives no answe
       "%resource.descendants().where(linkId='tekst')",
       [{ valueString: 'abc' }],
     ],
+    ['url from text', { type: 'url' }, "'https://helsenorge.no'", [{ valueUri: 'https://helsenorge.no' }]],
+    ['reference from a Reference', { type: 'reference' }, REFERANSE, [{ valueReference: PASIENT }]],
+    ['reference from a Coding keeps only the Reference fields', { type: 'reference' }, VALG, [{ valueReference: { display: 'Lav' } }]],
   ])('%s converts', (_name, target, expression, expected) => {
     expect(sdcValue(target, expression)).toEqual(expected);
   });
