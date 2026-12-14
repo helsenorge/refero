@@ -10,6 +10,10 @@
 - Fix: a calculated or copied quantity (SDC `calculatedExpression`, `sdf-calculatedExpression` or `cqf-expression`) on an item without a
   `questionnaire-unit` no longer gets an empty `unit`, `system` and `code`, which is not valid FHIR. Each is left out when the unit does not
   have it, as when the person fills in the quantity, so a unit with only a display gives only `unit`.
+- Fix: a row source (`sdf-item-repetition-context`) follows `enableWhen` like any other item. When its own condition turns it off, it keeps
+  one occurrence (or `minOccurs`) with no answers, and its rows come back when the condition turns it on again. In each row, a question or
+  group at any depth that its condition turns off loses its answers, and the condition is read in that row. Before, the calculation wrote
+  the rows and answers back after the reset had removed them, so the hidden values were submitted.
 - The peer dependency on `dompurify` is a range, `^3.4.17`, instead of an exact version. An app can then keep the 3.4 version it has, and
   does not have to install a new one together with refero. refero itself is still built and tested with the newest version.
 - Behaviour change: calculated values follow HN-Skjema and FHIR R4. `sdf-calculatedExpression` is a calculated number: it is only evaluated

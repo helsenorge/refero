@@ -7,9 +7,9 @@ import type {
   QuestionnaireResponseItemAnswer,
 } from 'fhir/r4';
 
-import { pruneEmptyAnswers } from '@/calculators/runEnableWhen_new';
 import { isEnabledWithParents } from '@/util/isEnableWhenEnabled';
 import { getQuestionnaireDefinitionItem, getResponseItemAndPathWithLinkId, type Path } from '@/util/refero-core';
+import { pruneEmptyAnswers } from '@/util/resetAnswerValue';
 import { isQuestionnaireResponseItemAnswerArray } from '@/util/typeguards';
 import { runCalculators } from '@/workers/helpers';
 

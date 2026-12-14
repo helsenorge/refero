@@ -30,6 +30,7 @@ import { emptyPropertyReplacer } from './helpers';
 import { getResources } from './resources/referoResources';
 import { buildPerfQuestionnaire } from './skjema/perfForm';
 import skjemaGtable from './skjema/q-gtable.json';
+import skjemaRepetitionEnableWhen from './skjema/q-repetition-enablewhen.json';
 import ReferoContainer from '../src/components/index';
 import qr from './skjema/responses/qr.json';
 import valueSet from '../src/constants/valuesets';
@@ -205,7 +206,9 @@ const FormFillerPreview = (): React.JSX.Element => {
   const skjema =
     previewParams.get('q') === 'perf'
       ? buildPerfQuestionnaire(Number(previewParams.get('n') ?? 100), previewParams.get('rows') === '1')
-      : (localForm ?? skjemaGtable);
+      : previewParams.get('q') === 'repetition-enablewhen'
+        ? skjemaRepetitionEnableWhen
+        : (localForm ?? skjemaGtable);
   const parsedQuestionnaire = JSON.parse(JSON.stringify(skjema ?? {}, emptyPropertyReplacer)) as Bundle | Questionnaire;
   const mainQuestionnaire = getQuestionnaireFromBubndle(parsedQuestionnaire, 0);
 

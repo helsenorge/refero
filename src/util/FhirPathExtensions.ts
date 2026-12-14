@@ -25,6 +25,7 @@ import {
   getCopyExpressionText,
   getItemControlExtensionValue,
   getItemCopyVariableName,
+  getMinOccursExtensionValue,
   getRepetitionContextExtension,
   isItemCopyTarget,
   isSdcCalculationAllowed,
@@ -36,6 +37,7 @@ import {
   type FhirPathCalculationOptions,
   type ResolvedFhirPathCalculationOptions,
 } from './fhirPathOptions';
+import { isEnableWhenEnabled, isEnabledWithParents } from './isEnableWhenEnabled';
 import {
   enableWhenMatchesAnswer,
   getAllResponseitemsByLinkIdAndQuestionnaireResponse,
@@ -44,6 +46,7 @@ import {
   getResponseItemWithPath,
   type Path,
 } from './refero-core';
+import { hasValueX, pruneEmptyAnswers, resetAnswerValuePure } from './resetAnswerValue';
 import { answerFitsItemType, createQuantity, toSdcAnswer } from './sdcAnswer';
 import { isQuantity } from './typeguards';
 
@@ -126,6 +129,70 @@ export function withoutDisabledAnswers(
     }
   });
   return result;
+}
+
+function occurrencesKeptWhenDisabled(qItem: QuestionnaireItem): number {
+  return Math.max(getMinOccursExtensionValue(qItem) ?? 0, 1);
+}
+
+function childLists(responseItem: QuestionnaireResponseItem): QuestionnaireResponseItem[][] {
+  return [responseItem.item, ...(responseItem.answer ?? []).map(answer => answer.item)].filter(
+    (list): list is QuestionnaireResponseItem[] => !!list
+  );
+}
+
+function clearAnswers(qItem: QuestionnaireItem, responseItem: QuestionnaireResponseItem): void {
+  for (const list of childLists(responseItem)) {
+    for (const child of list) {
+      const qChild = qItem.item?.find(q => q.linkId === child.linkId);
+      if (qChild) clearAnswers(qChild, child);
+    }
+  }
+  const answers = pruneEmptyAnswers(
+    responseItem.answer?.map(answer => (hasValueX(answer) ? { ...resetAnswerValuePure({ answer, item: qItem }) } : answer))
+  );
+  if (answers) responseItem.answer = answers;
+  else delete responseItem.answer;
+}
+
+function clearDisabledDescendants(
+  qItem: QuestionnaireItem,
+  responseItem: QuestionnaireResponseItem,
+  path: Path[],
+  responseItems: QuestionnaireResponseItem[]
+): void {
+  for (const list of childLists(responseItem)) {
+    for (const qChild of qItem.item ?? []) {
+      const occurrences = list.filter(child => child.linkId === qChild.linkId);
+      occurrences.forEach((occurrence, index) => {
+        const childPath: Path[] = [...path, { linkId: qChild.linkId, ...(qChild.repeats && { index }) }];
+        if (!qChild.enableWhen?.length || isEnableWhenEnabled(qChild.enableWhen, qChild.enableBehavior, childPath, responseItems)) {
+          clearDisabledDescendants(qChild, occurrence, childPath, responseItems);
+          return;
+        }
+        clearAnswers(qChild, occurrence);
+        if (qChild.repeats && index >= occurrencesKeptWhenDisabled(qChild)) list.splice(list.indexOf(occurrence), 1);
+      });
+    }
+  }
+}
+
+function settleEnableWhen(
+  questionnaire: Questionnaire,
+  qItem: QuestionnaireItem,
+  occurrences: QuestionnaireResponseItem[],
+  parentPath: Path[],
+  responseItems: QuestionnaireResponseItem[]
+): QuestionnaireResponseItem[] {
+  return occurrences.filter((occurrence, index) => {
+    const path: Path[] = [...parentPath, { linkId: qItem.linkId, index }];
+    if (isEnabledWithParents(questionnaire, path, responseItems)) {
+      clearDisabledDescendants(qItem, occurrence, path, responseItems);
+      return true;
+    }
+    clearAnswers(qItem, occurrence);
+    return index < occurrencesKeptWhenDisabled(qItem);
+  });
 }
 
 export function getChildResponseItems(responseItem: QuestionnaireResponseItem): QuestionnaireResponseItem[] {
@@ -387,12 +454,15 @@ export class FhirPathExtensions {
 
   public collectRepetitions(questionnaireResponse: QuestionnaireResponse): Repetitions[] {
     const repetitions: Repetitions[] = [];
+    if (this.repetitionTargets.size === 0) return repetitions;
+    const response = structuredClone(questionnaireResponse);
     const walk = (qItems: QuestionnaireItem[], qrItems: QuestionnaireResponseItem[], parentPath: Path[]): void => {
       const siblingOrder = qItems.map(q => q.linkId);
       for (const qItem of qItems) {
         const occurrences = qrItems.filter(qrItem => qrItem.linkId === qItem.linkId);
         if (this.repetitionTargets.has(qItem.linkId)) {
-          repetitions.push({ parentPath, linkId: qItem.linkId, items: occurrences, siblingOrder });
+          const items = settleEnableWhen(this.questionnaire, qItem, occurrences, parentPath, response.item ?? []);
+          repetitions.push({ parentPath, linkId: qItem.linkId, items, siblingOrder });
           continue;
         }
         if (!qItem.item?.length) continue;
@@ -402,7 +472,7 @@ export class FhirPathExtensions {
         });
       }
     };
-    walk(this.questionnaire.item ?? [], questionnaireResponse.item ?? [], []);
+    walk(this.questionnaire.item ?? [], response.item ?? [], []);
     return repetitions;
   }
 

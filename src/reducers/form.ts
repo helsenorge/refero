@@ -47,12 +47,12 @@ import {
 } from '@/actions/newValue';
 import { syncQuestionnaireResponse } from '@/actions/syncQuestionnaireResponse';
 // import { runEnableWhen } from '@/calculators/runEnableWhen';
-import { pruneEmptyAnswers, resetAnswerValuePure, nullAnswerValue as nullAnswerValue_pure } from '@/calculators/runEnableWhen_new';
 import itemType from '@/constants/itemType';
 import { createQuestionnaireResponseAnswer } from '@/util/createQuestionnaireResponseAnswer';
 import { getMinOccursExtensionValue } from '@/util/extension';
 import { applyRepetitions, type Repetitions } from '@/util/FhirPathExtensions';
 import { isStringEmpty } from '@/util/index';
+import { pruneEmptyAnswers, resetAnswerValuePure, nullAnswerValue as nullAnswerValue_pure } from '@/util/resetAnswerValue';
 
 export interface FormData {
   Content: QuestionnaireResponse | null | undefined;
