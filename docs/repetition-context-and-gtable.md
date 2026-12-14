@@ -14,12 +14,13 @@ part of the public API and stay as they are. Internal names say repetition.
   `fhirScoreCache`, so pass 2 (`calculateFhirScore`) does not calculate them.
 - In `evaluateCalculatedExpressions` (pass 1), `selectRepetitionElements` evaluates the expression of each repetition context, and
   `buildRepetitions` builds its occurrences: it binds the repetition variable, walks the children with the same traversal as the rest of the
-  response, takes a question's answers from `answersForElement`, and removes disabled answers with `withoutDisabledAnswers`.
+  response, and takes a question's answers from `answersForElement`.
 - At the end of pass 1, `evaluateAllExpressions` passes the result to `withEnableWhenSettled`, which applies the form's `enableWhen` rule to
   the occurrences on a clone of the response (`settleEnableWhen`), so a repetition context that is off, or an item deeper in a row that is
   off, is cleared before pass 2 reads the response and before it is written. Only repetition contexts with a condition on themselves, above
   them or below them are settled (`settledTargets`, found when the engine is built). The repetition context's own condition is checked once
-  per parent; a condition inside a row is read in the row (`findInScopes`), and one outside it once per repetition context.
+  per parent, or per row when it points into its own rows (`targetsConditionedInRows`); a condition inside a row is read from the item's own
+  occurrence outwards (`findInScopes`), and one outside the row once per repetition context.
 - `collectRepetitions` collects the occurrences from the settled result of pass 1, grouped by parent, as `Repetitions` objects. A repetition
   context inside another is part of the outer one's occurrences and is not listed on its own.
 - `calculateWithEngine` (`src/workers/helpers.ts`) returns them as `repetitions` next to the `answerPad`. `runFhirPathQrUpdater` dispatches

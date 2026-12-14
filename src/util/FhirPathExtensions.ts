@@ -108,29 +108,8 @@ function emptyResponseItem(qItem: QuestionnaireItem): QuestionnaireResponseItem 
   return qItem.type === itemType.GROUP ? { ...responseItem, item: children } : { ...responseItem, answer: [{ item: children }] };
 }
 
-export function withoutDisabledAnswers(
-  qItems: QuestionnaireItem[],
-  children: QuestionnaireResponseItem[],
-  response: QuestionnaireResponse
-): QuestionnaireResponseItem[] {
-  const result = [...children];
-  const answersOf = (linkId: string): QuestionnaireResponseItemAnswer[] | undefined => {
-    const inCopy = getResponseItemsWithLinkId(linkId, result);
-    const found = inCopy.length > 0 ? inCopy : getResponseItemsWithLinkId(linkId, response.item);
-    return found.length > 0 ? found.flatMap(item => item.answer ?? []) : undefined;
-  };
-  result.forEach((child, index) => {
-    const qChild = qItems.find(q => q.linkId === child.linkId);
-    if (!qChild?.enableWhen?.length || !child.answer) return;
-    const matches = qChild.enableWhen.map(condition => enableWhenMatchesAnswer(condition, answersOf(condition.question)));
-    const enabled = qChild.enableBehavior === 'all' ? matches.every(Boolean) : matches.some(Boolean);
-    if (!enabled) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { answer: _removed, ...withoutAnswer } = child;
-      result[index] = withoutAnswer;
-    }
-  });
-  return result;
+function descendantLinkIds(qItems: QuestionnaireItem[] | undefined): string[] {
+  return (qItems ?? []).flatMap(qItem => [qItem.linkId, ...descendantLinkIds(qItem.item)]);
 }
 
 function hasCondition(qItems: QuestionnaireItem[] | undefined): boolean {
@@ -196,7 +175,7 @@ function clearDisabledDescendants(qItem: QuestionnaireItem, scopes: Questionnair
     for (const qChild of qItem.item ?? []) {
       const occurrences = list.filter(child => child.linkId === qChild.linkId);
       occurrences.forEach((occurrence, index) => {
-        if (isEnabledInRow(qChild, scopes, outside)) {
+        if (isEnabledInRow(qChild, [...scopes, occurrence], outside)) {
           clearDisabledDescendants(qChild, [...scopes, occurrence], outside);
           return;
         }
@@ -212,23 +191,33 @@ function settleEnableWhen(
   qItem: QuestionnaireItem,
   occurrences: QuestionnaireResponseItem[],
   parentPath: Path[],
-  responseItems: QuestionnaireResponseItem[]
+  responseItems: QuestionnaireResponseItem[],
+  conditionInRows: boolean
 ): QuestionnaireResponseItem[] {
   if (occurrences.length === 0) return occurrences;
-  const path: Path[] = [...parentPath, { linkId: qItem.linkId, index: 0 }];
-  if (!isEnabledWithParents(questionnaire, path, responseItems)) {
-    occurrences.forEach(occurrence => clearAnswers(qItem, occurrence));
-    return occurrences.slice(0, occurrencesKeptWhenDisabled(qItem));
-  }
-  const outsideResults = new Map<QuestionnaireItemEnableWhen, boolean>();
+  const pathOf = (index: number): Path[] => [...parentPath, { linkId: qItem.linkId, index }];
+  const enabledForAll = conditionInRows ? undefined : isEnabledWithParents(questionnaire, pathOf(0), responseItems);
+  const outsideResults = new Map<string | undefined, Map<QuestionnaireItemEnableWhen, boolean>>();
   const outside: OutsideCondition = (condition, enableBehavior) => {
-    if (!outsideResults.has(condition)) {
-      outsideResults.set(condition, isEnableWhenEnabled([condition], enableBehavior, path, responseItems));
+    let results = outsideResults.get(enableBehavior);
+    if (!results) {
+      results = new Map<QuestionnaireItemEnableWhen, boolean>();
+      outsideResults.set(enableBehavior, results);
     }
-    return outsideResults.get(condition)!;
+    const known = results.get(condition);
+    if (known !== undefined) return known;
+    const enabled = isEnableWhenEnabled([condition], enableBehavior, pathOf(0), responseItems);
+    results.set(condition, enabled);
+    return enabled;
   };
-  occurrences.forEach(occurrence => clearDisabledDescendants(qItem, [occurrence], outside));
-  return occurrences;
+  return occurrences.filter((occurrence, index) => {
+    if (enabledForAll ?? isEnabledWithParents(questionnaire, pathOf(index), responseItems)) {
+      clearDisabledDescendants(qItem, [occurrence], outside);
+      return true;
+    }
+    clearAnswers(qItem, occurrence);
+    return index < occurrencesKeptWhenDisabled(qItem);
+  });
 }
 
 export function getChildResponseItems(responseItem: QuestionnaireResponseItem): QuestionnaireResponseItem[] {
@@ -337,6 +326,7 @@ export class FhirPathExtensions {
   private fhirScoreCache: Map<string, QuestionnaireItem> = new Map<string, QuestionnaireItem>();
   private repetitionTargets: Set<string> = new Set<string>();
   private settledTargets: Set<string> = new Set<string>();
+  private targetsConditionedInRows: Set<string> = new Set<string>();
   private holdsSettledTarget: Set<string> = new Set<string>();
   /**
    * Recent results per linkId, with the expression and the signature of the response parts they were computed
@@ -369,6 +359,8 @@ export class FhirPathExtensions {
           this.settledTargets.add(qItem.linkId);
           holdsTarget = true;
         }
+        const inRows = new Set(descendantLinkIds(qItem.item));
+        if (qItem.enableWhen?.some(condition => inRows.has(condition.question))) this.targetsConditionedInRows.add(qItem.linkId);
         continue;
       }
       if (this.findTargetsToSettle(qItem.item ?? [], conditioned)) {
@@ -540,7 +532,8 @@ export class FhirPathExtensions {
         for (const qItem of qItems) {
           const occurrences = list.filter(qrItem => qrItem.linkId === qItem.linkId);
           if (this.settledTargets.has(qItem.linkId)) {
-            const kept = settleEnableWhen(this.questionnaire, qItem, occurrences, parentPath, responseItems);
+            const conditionInRows = this.targetsConditionedInRows.has(qItem.linkId);
+            const kept = settleEnableWhen(this.questionnaire, qItem, occurrences, parentPath, responseItems, conditionInRows);
             occurrences.filter(occurrence => !kept.includes(occurrence)).forEach(dropped => list.splice(list.indexOf(dropped), 1));
             continue;
           }
@@ -607,9 +600,7 @@ export class FhirPathExtensions {
     const variableName = getItemCopyVariableName(selected.extension);
     const occurrence: QuestionnaireResponseItem = { linkId: qItem.linkId, ...(qItem.text && { text: qItem.text }) };
     const childrenFor = (rowEnvVars: FhirPathEnvVars): QuestionnaireResponseItem[] | undefined =>
-      qItem.item?.length
-        ? withoutDisabledAnswers(qItem.item, traverseItems(qItem.item, qItem.item.map(emptyResponseItem), rowEnvVars), response)
-        : undefined;
+      qItem.item?.length ? traverseItems(qItem.item, qItem.item.map(emptyResponseItem), rowEnvVars) : undefined;
 
     return selected.rowValues.map(rowValue => {
       const rowEnvVars = { ...envVars, [variableName]: rowValue };

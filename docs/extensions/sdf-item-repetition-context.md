@@ -225,7 +225,7 @@ When `medisin` is answered twice, first "Paracet" and then without a name, the r
 
 - Code:
   - `src/util/extension.ts` (`getRepetitionContextExtension`, `getItemCopyVariableName`, `isItemCopyTarget`);
-  - `src/util/FhirPathExtensions.ts` (`selectRepetitionElements`, `buildRepetitions`, `answersForElement`, `withoutDisabledAnswers`,
+  - `src/util/FhirPathExtensions.ts` (`selectRepetitionElements`, `buildRepetitions`, `answersForElement`, `withEnableWhenSettled`,
     `collectRepetitions`, `applyRepetitions`, `withRepetitionsApplied`);
   - `src/workers/helpers.ts` (`calculateWithEngine`), `src/calculators/runFhirPathUpdater.ts`, `src/reducers/form.ts`
     (`processReplaceRepetitions`);

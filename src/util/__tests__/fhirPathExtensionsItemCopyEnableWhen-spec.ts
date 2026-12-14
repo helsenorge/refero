@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 
 import type { Questionnaire, QuestionnaireItem, QuestionnaireResponse, QuestionnaireResponseItem } from 'fhir/r4';
 
-import { withoutDisabledAnswers } from '../FhirPathExtensions';
-
 import { runCalculators } from '@/workers/helpers';
 
 const CQF = 'http://hl7.org/fhir/StructureDefinition/cqf-expression';
@@ -96,17 +94,5 @@ describe('repeated questions turned off by enableWhen', () => {
 
   it('get no answer when a question in the same copy turns them off, row by row', () => {
     expect(repeatedRows(true).map(row => row['kopi.styrke'])).toEqual([undefined, 'Mikstur X']);
-  });
-
-  it('withoutDisabledAnswers keeps questions without enableWhen and removes only the answer', () => {
-    const qItems = questionnaire.item?.[2].item ?? [];
-    const children: QuestionnaireResponseItem[] = [
-      { linkId: 'kopi.navn', answer: [{ valueString: 'Paracet' }] },
-      { linkId: 'kopi.type', answer: [{ valueString: 'tablett' }] },
-      { linkId: 'kopi.styrke', text: 'Styrke', answer: [{ valueString: 'x' }] },
-      { linkId: 'kopi.dose', answer: [{ valueString: '2 tabletter' }] },
-    ];
-    const result = withoutDisabledAnswers(qItems, children, response(true));
-    expect(result).toEqual([children[0], children[1], { linkId: 'kopi.styrke', text: 'Styrke' }, children[3]]);
   });
 });

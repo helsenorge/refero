@@ -46,16 +46,15 @@ calculation. See [calculated answers](calculated-answers.md#when-and-against-whi
 When a [repetition context](sdf-item-repetition-context.md) builds its occurrences, it applies the form's rule to them before they are
 written to the response, so the next calculation cannot bring back answers the form has cleared:
 
-1. **Direct children:** each direct child that got an answer is checked in questionnaire order. A condition reads the answers of its
-   `question` in the occurrence being built; if there is none there, the answers in the whole response from before the calculation. A child
-   that is not enabled loses its answers, and a later child's condition sees them as removed.
-2. **The repetition context itself:** its own condition and the conditions of the items above it are checked once under each parent, for the
-   first occurrence. When it is not enabled, every occurrence has its answers reset as in step 5 of the form's rule, and only the first
-   `questionnaire-minOccurs` occurrences (at least one) are kept.
-3. **Deeper items:** in an occurrence that is enabled, every question or group below it that has a condition is checked in questionnaire
-   order. A condition reads its `question` in the nearest enclosing occurrence that has it, up to the occurrence of the repetition context;
-   a question outside the occurrence is checked with the form's rule, once per repetition context. One that is not enabled has its answers,
-   and the answers of everything below it, reset; its repetitions above `questionnaire-minOccurs` (at least one) are deleted.
+1. **The repetition context itself:** its own condition and the conditions of the items above it are checked for each occurrence, as the
+   form does. When the condition only points outside its rows, the result is the same for every occurrence under a parent, so it is checked
+   once per parent. An occurrence that is not enabled has its answers reset as in step 5 of the form's rule, and is deleted when it is above
+   `questionnaire-minOccurs` (at least the first is kept).
+2. **Items in a row:** in an occurrence that is enabled, every question or group below it that has a condition is checked in questionnaire
+   order, for its own occurrence. A condition reads its `question` in the item's own occurrence first, then in each enclosing occurrence up
+   to the occurrence of the repetition context; a question outside the occurrence is checked with the form's rule, once per repetition
+   context. One that is not enabled has its answers, and the answers of everything below it, reset; its repetitions above
+   `questionnaire-minOccurs` (at least one) are deleted, and a later item's condition sees the reset answers.
 
 This happens before the other calculated items are calculated again, so a calculation outside the repetition context, such as a sum over its
 rows, does not read what the rule cleared.
@@ -80,7 +79,7 @@ Not applicable.
 | `enableBehavior` `all`, and no response item has the condition's question            | That condition gives no result, so it does not turn the item off.                                                     |
 | `enableBehavior` `any` or missing, and no response item has the condition's question | That condition gives no result; if no condition gives a true result, the item is off.                                 |
 | Inside a repetition context, the question is outside the occurrence                  | Checked against all its answers in the whole response: the same for every repetition. HN-Skjemabygger warns about it. |
-| A question in a repetition that is not a direct child of the repetition context      | Its answer is reset when it is off, in the rows where it is off.                                                      |
+| A question at any depth in a repetition                                              | Its answer is reset when it is off, in the rows where it is off.                                                      |
 | A repetition context whose own condition is false                                    | Not shown. One occurrence (or `questionnaire-minOccurs`) is kept, with no answers.                                    |
 | A repetition context that is turned on again                                         | Its occurrences are built again from the source, with their values.                                                   |
 | A boolean that is off                                                                | Reset to `false`, as everywhere in the form.                                                                          |
@@ -137,9 +136,10 @@ condition is outside `kopi`, so it is checked once, against every `medisin`:
   - `src/util/isEnableWhenEnabled.ts` (`isEnableWhenEnabled`, `isEnabledWithParents`);
   - `src/util/refero-core.ts` (`getQuestionnaireResponseItemsWithLinkidInContext`, `isInGroupContext`, `enableWhenMatchesAnswer`);
   - `src/hooks/useIsEnabled.ts` (`useCheckIfShown`); `src/calculators/runEnableWhen_new.ts`;
-  - `src/util/FhirPathExtensions.ts` (`withoutDisabledAnswers`, `settleEnableWhen`, `clearDisabledDescendants`);
+  - `src/util/FhirPathExtensions.ts` (`withEnableWhenSettled`, `settleEnableWhen`, `clearDisabledDescendants`, `findInScopes`);
     `src/util/resetAnswerValue.ts`; `src/calculators/calculatedAnswers.ts`;
   - `src/components/formcomponents/group/gtable/tableModel.ts` (`getVisibleColumns`).
 - Tests: `src/util/__tests__/isEnableWhenEnabledRepeats-spec.ts`, `src/util/__tests__/fhirPathExtensionsItemCopyEnableWhen-spec.ts`,
-  `src/util/__tests__/fhirPathExtensionsRepetitionEnableWhen-spec.ts`, `src/calculators/__tests__/calculatedUnderDisabledGroup-spec.ts`,
+  `src/util/__tests__/fhirPathExtensionsRepetitionEnableWhen-spec.ts`, `src/util/__tests__/fhirPathExtensionsRepetitionSettle-spec.ts`,
+  `src/calculators/__tests__/enableWhenUrlReference-spec.ts`, `src/calculators/__tests__/calculatedUnderDisabledGroup-spec.ts`,
   `src/components/formcomponents/group/gtable/__tests__/tableModel-spec.ts`.
