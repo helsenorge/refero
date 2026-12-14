@@ -29,7 +29,7 @@ import { MIN_OCCURS_URL } from '@/constants/extensions';
 
 const ASPIRIN: MedisinRow = { navn: 'Aspirin', dose: '75 mg' };
 
-const copiedTable = (code?: QuestionnaireItem['code'], source = ALL_MEDISIN): Questionnaire =>
+const repetitionTable = (code?: QuestionnaireItem['code'], source = ALL_MEDISIN): Questionnaire =>
   questionnaireOf(medisinItem(), {
     ...kopiGroup({
       children: [
@@ -63,13 +63,13 @@ const sortCodes = (direction: string): QuestionnaireItem['code'] => [
 
 describe('gtable sorting on screen', () => {
   it('keeps the order of the response without a sort code', async () => {
-    await showCopied(copiedTable(), [...MEDICINE_DATA, ASPIRIN]);
+    await showCopied(repetitionTable(), [...MEDICINE_DATA, ASPIRIN]);
 
     expect(bodyRows().map(row => row[0])).toEqual(['Paracet', 'Ibux', 'Aspirin']);
   });
 
   it('sorts ascending on a header click and descending on the next, with each cell staying in its row', async () => {
-    await showCopied(copiedTable(), [...MEDICINE_DATA, ASPIRIN]);
+    await showCopied(repetitionTable(), [...MEDICINE_DATA, ASPIRIN]);
     const header = within(screen.getByRole('table'))
       .getAllByRole('columnheader')
       .find(cell => cell.textContent === 'Navn (kopi)')!;
@@ -93,7 +93,7 @@ describe('gtable sorting on screen', () => {
     ['ASC', ['Aspirin', 'Ibux', 'Paracet']],
     ['DESC', ['Paracet', 'Ibux', 'Aspirin']],
   ])('sorts a read-only table by the sort code %s from the start', async (direction, expected) => {
-    await showCopied(copiedTable(sortCodes(direction)), [MEDICINE_DATA[1], ASPIRIN, MEDICINE_DATA[0]]);
+    await showCopied(repetitionTable(sortCodes(direction)), [MEDICINE_DATA[1], ASPIRIN, MEDICINE_DATA[0]]);
 
     expect(bodyRows().map(row => row[0])).toEqual(expected);
   });
@@ -149,7 +149,7 @@ describe('a gtable the person fills in', () => {
 
 describe('a gtable without rows', () => {
   it('is not shown', async () => {
-    await showCopied(copiedTable(undefined, "%resource.descendants().where(linkId='finnes-ikke')"));
+    await showCopied(repetitionTable(undefined, "%resource.descendants().where(linkId='finnes-ikke')"));
 
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });

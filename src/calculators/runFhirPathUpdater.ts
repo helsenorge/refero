@@ -48,16 +48,16 @@ export const runFhirPathQrUpdater = async ({
       calculated = runCalculators({ questionnaireResponse, questionnaire, options });
     }
     const fhirScores = calculated.answerPad;
-    const changedItemCopies = calculated.itemCopies.filter(copy => {
+    const changedRepetitions = calculated.repetitions.filter(repetition => {
       const parent =
-        copy.parentPath.length === 0 ? undefined : getResponseItemWithPath(copy.parentPath, { Content: questionnaireResponse });
-      const siblings = copy.parentPath.length === 0 ? questionnaireResponse.item : parent && getChildResponseItems(parent);
-      const currentOccurrences = (siblings ?? []).filter(sibling => sibling.linkId === copy.linkId);
-      return JSON.stringify(currentOccurrences) !== JSON.stringify(copy.items);
+        repetition.parentPath.length === 0 ? undefined : getResponseItemWithPath(repetition.parentPath, { Content: questionnaireResponse });
+      const siblings = repetition.parentPath.length === 0 ? questionnaireResponse.item : parent && getChildResponseItems(parent);
+      const currentOccurrences = (siblings ?? []).filter(sibling => sibling.linkId === repetition.linkId);
+      return JSON.stringify(currentOccurrences) !== JSON.stringify(repetition.items);
     });
-    if (changedItemCopies.length > 0) {
+    if (changedRepetitions.length > 0) {
       // Occurrences are created and removed here, which the per-linkId answers below cannot express.
-      dispatch(replaceItemCopiesAction(changedItemCopies));
+      dispatch(replaceItemCopiesAction(changedRepetitions));
     }
     const answerValues: AnswerValuesItemPayload = [];
     for (const { linkId, item, itemPath, newAnswer } of getCalculatedAnswerUpdates(questionnaire, questionnaireResponse, fhirScores)) {

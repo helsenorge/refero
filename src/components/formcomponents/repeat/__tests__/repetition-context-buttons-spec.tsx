@@ -16,7 +16,7 @@ import {
 
 const testIdsOf = (pattern: RegExp): string[] => screen.queryAllByTestId(pattern).map(element => element.getAttribute('data-testid') ?? '');
 
-describe('A repeating question with a row source', () => {
+describe('A repeating question with a repetition context', () => {
   const questionnaire = (): Questionnaire =>
     questionnaireOf(medisinItem(), {
       linkId: 'alle',

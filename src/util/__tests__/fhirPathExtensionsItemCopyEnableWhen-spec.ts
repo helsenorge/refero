@@ -82,22 +82,22 @@ const response = (visDose: boolean): QuestionnaireResponse => ({
 });
 
 /** Each copied occurrence as { linkId: value }, only for the questions that have an answer. */
-const copiedRows = (visDose: boolean): Record<string, string | undefined>[] => {
+const repeatedRows = (visDose: boolean): Record<string, string | undefined>[] => {
   const result = runCalculators({ questionnaire, questionnaireResponse: response(visDose) });
-  const items = result.itemCopies.find(c => c.linkId === 'kopi')?.items ?? [];
+  const items = result.repetitions.find(c => c.linkId === 'kopi')?.items ?? [];
   return items.map(occurrence =>
     Object.fromEntries((occurrence.item ?? []).filter(child => child.answer).map(child => [child.linkId, child.answer?.[0]?.valueString]))
   );
 };
 
-describe('copied questions turned off by enableWhen', () => {
+describe('repeated questions turned off by enableWhen', () => {
   it('get no answer when a question outside the copy turns them off', () => {
-    expect(copiedRows(false).map(row => row['kopi.dose'])).toEqual([undefined, undefined]);
-    expect(copiedRows(true).map(row => row['kopi.dose'])).toEqual(['2 tabletter', '5 ml']);
+    expect(repeatedRows(false).map(row => row['kopi.dose'])).toEqual([undefined, undefined]);
+    expect(repeatedRows(true).map(row => row['kopi.dose'])).toEqual(['2 tabletter', '5 ml']);
   });
 
   it('get no answer when a question in the same copy turns them off, row by row', () => {
-    expect(copiedRows(true).map(row => row['kopi.styrke'])).toEqual([undefined, 'Mikstur X']);
+    expect(repeatedRows(true).map(row => row['kopi.styrke'])).toEqual([undefined, 'Mikstur X']);
   });
 
   it('withoutDisabledAnswers keeps questions without enableWhen and removes only the answer', () => {

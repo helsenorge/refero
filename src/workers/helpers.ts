@@ -3,7 +3,7 @@ import type { Questionnaire, QuestionnaireResponse } from 'fhir/r4';
 
 import { runEnableWhenNew } from '@/calculators/runEnableWhen_new';
 import { reportFhirPathError } from '@/util/fhirpathErrors';
-import { FhirPathExtensions, type AnswerPad, type ItemCopy } from '@/util/FhirPathExtensions';
+import { FhirPathExtensions, type AnswerPad, type Repetitions } from '@/util/FhirPathExtensions';
 import {
   resolveFhirPathCalculationOptions,
   type FhirPathCalculationOptions,
@@ -49,12 +49,12 @@ function evaluateUntilStable(
 }
 
 /**
- * answerPad holds one answer list per linkId, written to every occurrence of it. itemCopies holds the
+ * answerPad holds one answer list per linkId, written to every occurrence of it. repetitions holds the
  * occurrences produced by item copies, which differ per occurrence and replace the existing ones.
  */
 export interface CalculatorResult {
   answerPad: AnswerPad;
-  itemCopies: ItemCopy[];
+  repetitions: Repetitions[];
 }
 
 /** One calculation with the given engine. */
@@ -66,7 +66,7 @@ export function calculateWithEngine(
   const updated = options.resolveExpressionChains
     ? evaluateUntilStable(engine, questionnaireResponse, options.maxChainIterations)
     : engine.evaluateAllExpressions(questionnaireResponse);
-  return { answerPad: engine.calculateFhirScore(updated), itemCopies: engine.collectItemCopies(updated) };
+  return { answerPad: engine.calculateFhirScore(updated), repetitions: engine.collectRepetitions(updated) };
 }
 
 /**

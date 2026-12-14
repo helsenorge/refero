@@ -41,7 +41,7 @@ const side = (repeats: boolean, expression?: string): QuestionnaireItem => ({
   item: [kopi(undefined, expression), { linkId: 'etter', type: 'string', text: 'Etter' }],
 });
 
-describe('A row source target inside a group', () => {
+describe('A repetition target inside a group', () => {
   it('follows the source 2, 3 and 2 rows, and keeps its place among its siblings', async () => {
     const questionnaire = questionnaireOf(medisinItem(), side(false));
     const two = await calculateWithMedisin(questionnaire);
@@ -67,7 +67,7 @@ describe('A row source target inside a group', () => {
   });
 });
 
-describe('A row source target inside a repeating group with two occurrences', () => {
+describe('A repetition target inside a repeating group with two occurrences', () => {
   const twoSides = (questionnaire: ReturnType<typeof questionnaireOf>): QuestionnaireResponse => {
     const start = newResponse(questionnaire);
     const occurrence = start.item!.find(i => i.linkId === 'side')!;
@@ -104,8 +104,8 @@ describe('A row source target inside a repeating group with two occurrences', ()
   });
 });
 
-describe('A copied group whose children have children', () => {
-  it('fills a question inside a child group of each copy', async () => {
+describe('A repeated group whose children have children', () => {
+  it('fills a question inside a child group of each repetition', async () => {
     const questionnaire = questionnaireOf(
       medisinItem(),
       kopi([
@@ -121,7 +121,7 @@ describe('A copied group whose children have children', () => {
     expect(navnOf(await calculateWithMedisin(questionnaire))).toEqual([['Paracet'], ['Ibux']]);
   });
 
-  it('fills the item nested under a copied question with its own row', async () => {
+  it('fills the item nested under a repeated question with its own row', async () => {
     const questionnaire = questionnaireOf(
       medisinItem(),
       kopi([
@@ -141,7 +141,7 @@ describe('A copied group whose children have children', () => {
   });
 });
 
-describe('A row source without Expression.name', () => {
+describe('A repetition context without Expression.name', () => {
   it('is ignored: the group keeps the occurrence it was given', async () => {
     const questionnaire = questionnaireOf(
       medisinItem(),

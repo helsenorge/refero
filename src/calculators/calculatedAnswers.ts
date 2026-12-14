@@ -58,7 +58,7 @@ export function getCalculatedAnswerUpdates(
  * something first. sdf-scoring is calculated separately, by runScoringCalculator.
  */
 export function applyCalculatedAnswers(questionnaire: Questionnaire, questionnaireResponse: QuestionnaireResponse): QuestionnaireResponse {
-  // Item copies are applied separately, by withItemCopiesApplied in generateQuestionnaireResponse.
+  // Item copies are applied separately, by withRepetitionsApplied in generateQuestionnaireResponse.
   const { answerPad } = runCalculators({ questionnaire, questionnaireResponse });
   for (const update of getCalculatedAnswerUpdates(questionnaire, questionnaireResponse, answerPad)) {
     // The same as the reducer does with newAnswerValuesAction.
