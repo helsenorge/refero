@@ -18,8 +18,8 @@ rule inside a repetition context is new in 26.2.0.
 ## Summary
 
 A condition on a question that occurs several times is checked against every occurrence in scope: inside a repetition, only that
-repetition's; outside, all of them. A repetition context also removes the answers of its direct children whose condition is false, when it
-builds them.
+repetition's; outside, all of them. When a repetition context builds its occurrences, it clears what is off the same way the form does: the
+whole repetition context when its own condition is false, and any item inside a repetition whose condition is false there.
 
 ## Processing
 
@@ -43,18 +43,21 @@ calculation. See [calculated answers](calculated-answers.md#when-and-against-whi
 
 ### Inside a repetition context
 
-When a [repetition context](sdf-item-repetition-context.md) builds an occurrence, it checks the direct children that got an answer, in
-questionnaire order:
+When a [repetition context](sdf-item-repetition-context.md) builds its occurrences, it applies the form's rule to them before they are
+written to the response, so the next calculation cannot bring back answers the form has cleared:
 
-1. For each condition, take the answers of every response item with the condition's `question` in the occurrence being built. If there is
-   none there, take the answers of every response item with that `question` in the whole response, from before the calculation.
-2. The condition is true when one of those answers matches it.
-3. With `enableBehavior` `all`, the child is enabled when every condition is true. Otherwise when one is.
-4. A child that is not enabled loses its answers. A later child's condition sees the answers already removed.
+1. **Direct children:** each direct child that got an answer is checked in questionnaire order. A condition reads the answers of its
+   `question` in the occurrence being built; if there is none there, the answers in the whole response from before the calculation. A child
+   that is not enabled loses its answers, and a later child's condition sees them as removed.
+2. **The repetition context itself:** each occurrence is checked with its own condition and the conditions of the items above it. When it is
+   not enabled, every occurrence has its answers reset as in step 5 of the form's rule, and only the first `questionnaire-minOccurs`
+   occurrences (at least one) are kept.
+3. **Deeper items:** in an occurrence that is enabled, every question or group below it that has a condition is checked for its own place in
+   that occurrence, with the form's rule. One that is not enabled has its answers, and the answers of everything below it, reset; its
+   repetitions above `questionnaire-minOccurs` (at least one) are deleted.
 
-Only direct children with an answer are checked this way. A deeper question, a child group's condition and the condition of the repetition
-context itself are left to the form's rule above, which hides the item. The next calculation builds the occurrences again, so such an item
-can have answers in the response while it is not shown.
+A repetition context that is turned on again is built again from its source, so its rows come back with their values. This is intended: the
+rows are calculated, not answered by the person. An ordinary item that is turned on again stays empty until the person answers it.
 
 ### gtable columns
 
@@ -73,8 +76,10 @@ Not applicable.
 | `enableBehavior` `all`, and no response item has the condition's question            | That condition gives no result, so it does not turn the item off.                                                     |
 | `enableBehavior` `any` or missing, and no response item has the condition's question | That condition gives no result; if no condition gives a true result, the item is off.                                 |
 | Inside a repetition context, the question is outside the occurrence                  | Checked against all its answers in the whole response: the same for every repetition. HN-Skjemabygger warns about it. |
-| A question in a repetition that is not a direct child of the repetition context      | Its answer is not removed when it is off. It is hidden, and its answer may stay in the response.                      |
-| A repetition context whose own condition is false                                    | Not shown. Its occurrences are built again by the next calculation, so they may stay in the response.                 |
+| A question in a repetition that is not a direct child of the repetition context      | Its answer is reset when it is off, in the rows where it is off.                                                      |
+| A repetition context whose own condition is false                                    | Not shown. One occurrence (or `questionnaire-minOccurs`) is kept, with no answers.                                    |
+| A repetition context that is turned on again                                         | Its occurrences are built again from the source, with their values.                                                   |
+| A boolean that is off                                                                | Reset to `false`, as everywhere in the form.                                                                          |
 
 ## Interactions
 
@@ -89,7 +94,8 @@ In 26.2.0, compared with 26.0.x:
 - a condition on a question in a repeating group, checked from outside the group, counts every repetition, also when the groups are inside
   another group. Before, only the first repetition counted there. With `enableBehavior` `all`, every repetition must match. Answers nested
   under a question in a later repetition count too;
-- the rule inside a repetition context is new.
+- the rule inside a repetition context is new. A repetition context that is off, and items deeper in a repetition that are off, are cleared
+  like any other item.
 
 ## Written by HN-Skjemabygger
 
@@ -102,8 +108,8 @@ Not decided. Open questions:
 
 - Does HN-Skjema evaluate `enableWhen` when the form is sent, and remove the answers of items that are off? If so, with which rule for
   repetitions: every occurrence in scope, as the form does here?
-- Should a question that is off inside a repetition context have no answer, also when it is deeper than a direct child, and should a
-  repetition context that is off have no occurrences? refero does not guarantee either today.
+- refero clears a repetition context that is off down to one occurrence without answers (a boolean keeps `false`). Should HN-Skjema accept
+  that empty occurrence?
 
 ## Example
 
@@ -126,8 +132,9 @@ condition is outside `kopi`, so it is checked once, against every `medisin`:
   - `src/util/isEnableWhenEnabled.ts` (`isEnableWhenEnabled`, `isEnabledWithParents`);
   - `src/util/refero-core.ts` (`getQuestionnaireResponseItemsWithLinkidInContext`, `isInGroupContext`, `enableWhenMatchesAnswer`);
   - `src/hooks/useIsEnabled.ts` (`useCheckIfShown`); `src/calculators/runEnableWhen_new.ts`;
-  - `src/util/FhirPathExtensions.ts` (`withoutDisabledAnswers`); `src/calculators/calculatedAnswers.ts`;
+  - `src/util/FhirPathExtensions.ts` (`withoutDisabledAnswers`, `settleEnableWhen`, `clearDisabledDescendants`);
+    `src/util/resetAnswerValue.ts`; `src/calculators/calculatedAnswers.ts`;
   - `src/components/formcomponents/group/gtable/tableModel.ts` (`getVisibleColumns`).
 - Tests: `src/util/__tests__/isEnableWhenEnabledRepeats-spec.ts`, `src/util/__tests__/fhirPathExtensionsItemCopyEnableWhen-spec.ts`,
-  `src/calculators/__tests__/calculatedUnderDisabledGroup-spec.ts`,
+  `src/util/__tests__/fhirPathExtensionsRepetitionEnableWhen-spec.ts`, `src/calculators/__tests__/calculatedUnderDisabledGroup-spec.ts`,
   `src/components/formcomponents/group/gtable/__tests__/tableModel-spec.ts`.
