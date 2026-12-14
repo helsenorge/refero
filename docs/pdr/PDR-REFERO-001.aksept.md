@@ -1,6 +1,6 @@
 # Acceptance criteria: PDR-REFERO-001
 
-Godkjent av: Reuben Ringdal, 2026-11-25 (intervju)
+Godkjent av: Reuben Ringdal, 2026-11-25 (intervju); 2026-12-14 (K11, K17)
 
 The criteria are the contract for the black box tests (ADR-SKILLS-008). Each criterion has status `test` or `manuell: <reason>`. If a
 criterion changes, it is written in the changelog at the bottom before the test changes.
@@ -112,9 +112,10 @@ Status: `test` Nivå: `grensesnitt`
 
 ## K11: No add or delete buttons
 
-- **Gitt** the form from K1,
-- **når** the form is shown,
-- **så** there is no button to add a `kopi` and no button to delete one.
+- **Gitt** the form from K1, and the medicine data with a repeating readOnly string question `alle-medisiner` with the extension
+  `%resource.descendants().where(linkId='medisin')` and SDC calc `%row.item.where(linkId='medisin.navn').answer.value`,
+- **når** each form is shown,
+- **så** there is no button to add a `kopi` or an `alle-medisiner`, and no button to delete one.
 
 Status: `test` Nivå: `brukerflate`
 
@@ -172,6 +173,14 @@ Status: `test` Nivå: `grensesnitt`
 - **når** the form is shown,
 - **så** the doses are shown in the order of their rows, "1 g" with Paracet and "400 mg" with Ibux, each once.
 
+Editing:
+
+- **Gitt** a repeating readOnly string question `alle-medisiner` without the extension, with a nested string question `alle-medisiner.dose`
+  that is not readOnly and has no calc, and a stored response where one `alle-medisiner` item holds the answers "Paracet" and "Ibux", each
+  with its own `alle-medisiner.dose`, "1 g" and "400 mg",
+- **når** the person changes the dose shown with Ibux to "500 mg",
+- **så** the response has "1 g" under Paracet and "500 mg" under Ibux, and the form shows "1 g" and "500 mg", each in its own field.
+
 Status: `test` Nivå: `brukerflate`
 
 ## K18: A repeating question with a row source gets every answer of its row
@@ -218,3 +227,4 @@ Status: `test` Nivå: `grensesnitt`
 | 2026-12-04 | Reuben Ringdal | K17: the nested items of a repeating question are shown with their own row                                                                                                                                                                                                 |
 | 2026-12-07 | Reuben Ringdal | K18: a repeating question with a row source gets every answer of its row, not only the first                                                                                                                                                                               |
 | 2026-12-09 | Reuben Ringdal | Decided with David Alexander Ranvig 2026-12-09: an SDC calc is only evaluated on an item that is itself readOnly or hidden (new K19), and a value that does not fit the item type gives no answer (new K20). K3, K4, K6, K8 and K12: the items with SDC calc are readOnly. |
+| 2026-12-14 | Reuben Ringdal | K11 widened to a repeating question; K17 got an editing case. Why: from the #823 review.                                                                                                                                                                                   |

@@ -75,6 +75,29 @@ describe('PDR-REFERO-001 K11: no add or delete buttons', () => {
     expect(deleteButtons.length).toBeGreaterThan(0);
     expect(deleteButtons.filter(id => !id.startsWith('medisin-'))).toEqual([]);
   });
+
+  const questionForm = (): Questionnaire =>
+    questionnaireOf(medisinItem(), {
+      ...readOnlyStringItem('alle-medisiner', 'Alle medisiner', [repetitionContext(ALL_MEDISIN), sdcCalc(ROW_NAVN)]),
+      repeats: true,
+    });
+
+  it('K11 (PDR-REFERO-001): the form with the repeating question alle-medisiner shows Paracet and Ibux with no add button for alle-medisiner, while medisin keeps its add button', async () => {
+    await showForm(questionForm());
+
+    expect(screen.getByText('Paracet', { selector: ':not(input)' })).toBeInTheDocument();
+    expect(screen.getByText('Ibux', { selector: ':not(input)' })).toBeInTheDocument();
+    expect(testIdsOf(screen.queryAllByTestId(/-repeat-button$/))).toEqual(['medisin-repeat-button']);
+  });
+
+  it('K11 (PDR-REFERO-001): the form with the repeating question alle-medisiner shows Paracet and Ibux with no delete button for any alle-medisiner, while medisin keeps its delete button', async () => {
+    await showForm(questionForm());
+    const deleteButtons = testIdsOf(screen.queryAllByTestId(/-delete-button$/));
+
+    expect(screen.getByText('Ibux', { selector: ':not(input)' })).toBeInTheDocument();
+    expect(deleteButtons.length).toBeGreaterThan(0);
+    expect(deleteButtons.filter(id => !id.startsWith('medisin-'))).toEqual([]);
+  });
 });
 
 describe('PDR-REFERO-001 K13: a gtable goes to the right table', () => {
