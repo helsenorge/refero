@@ -199,7 +199,6 @@ const FormFillerPreview = (): React.JSX.Element => {
   useEffect(() => {
     (window as unknown as { __referoStore?: unknown }).__referoStore = store;
   }, [store]);
-  // test form with n calculations (&rows=1 adds an item copy gtable).
   const previewParams = new URLSearchParams(window.location.search);
   const localForms = import.meta.glob('./skjema/local/*.json', { eager: true, import: 'default' });
   const localForm = previewParams.get('file') ? localForms[`./skjema/local/${previewParams.get('file')}.json`] : undefined;
