@@ -30,11 +30,12 @@ const ANSWER_KEYS_BY_ITEM_TYPE: Record<string, ReadonlyArray<keyof Questionnaire
 
 export function createQuantity(item: QuestionnaireItem, value?: number | string | undefined): Quantity {
   const unit = getQuestionnaireUnitExtensionValue(item);
+  const decimal = value || value === 0 ? getDecimalValue(item, Number(value)) : undefined;
   return {
-    unit: unit?.display || '',
-    system: unit?.system || '',
-    code: unit?.code || '',
-    ...(value !== undefined && value !== null && { value: value || value === 0 ? getDecimalValue(item, Number(value)) : undefined }),
+    ...(unit?.display && { unit: unit.display }),
+    ...(unit?.system && { system: unit.system }),
+    ...(unit?.code && { code: unit.code }),
+    ...(decimal !== undefined && { value: decimal }),
   };
 }
 

@@ -25,7 +25,7 @@ const VEKT: Quantity = { value: 70, unit: 'kg', system: 'http://unitsofmeasure.o
 const VEDLEGG = "%resource.descendants().where(linkId='kilde-fil').answer.value";
 const FIL: Attachment = { contentType: 'application/pdf', title: 'brev.pdf', url: 'Binary/1' };
 
-type Target = Pick<QuestionnaireItem, 'type' | 'repeats'>;
+type Target = Pick<QuestionnaireItem, 'type' | 'repeats' | 'extension'>;
 
 const sdc = (expression: string): NonNullable<QuestionnaireItem['extension']>[number] => ({
   url: SDC,
@@ -45,7 +45,7 @@ function calculate(
       { linkId: 'kilde-ref', text: 'Referanse', type: 'reference' },
       { linkId: 'kilde-vekt', text: 'Vekt', type: 'quantity' },
       { linkId: 'kilde-fil', text: 'Fil', type: 'attachment' },
-      { linkId: 'mal', text: 'Mål', readOnly: true, extension: [extension], ...target },
+      { linkId: 'mal', text: 'Mål', readOnly: true, ...target, extension: [...(target.extension ?? []), extension] },
     ],
   };
   const questionnaireResponse: QuestionnaireResponse = {
@@ -101,7 +101,7 @@ describe('An SDC calculated value that does not fit the item type gives no answe
     ['integer from a numeric text', { type: 'integer' }, "'4'", [{ valueInteger: 4 }]],
     ['decimal 0 is a value', { type: 'decimal' }, '0', [{ valueDecimal: 0 }]],
     ['decimal from a number', { type: 'decimal' }, '2.5', [{ valueDecimal: 2.5 }]],
-    ['quantity from a number', { type: 'quantity' }, '3', [{ valueQuantity: { unit: '', system: '', code: '', value: 3 } }]],
+    ['quantity from a number', { type: 'quantity' }, '3', [{ valueQuantity: { value: 3 } }]],
     ['boolean false', { type: 'boolean' }, 'false', [{ valueBoolean: false }]],
     ['date', { type: 'date' }, "'2020-01-02'", [{ valueDate: '2020-01-02' }]],
     ['date from a FHIRPath date', { type: 'date' }, "'2020-01-02'.toDate()", [{ valueDate: '2020-01-02' }]],
@@ -159,6 +159,29 @@ describe('An SDC calculated value that does not fit the item type gives no answe
     const { answerPad } = runCalculators({ questionnaire, questionnaireResponse });
     expect(answerPad.tall).toBeNull();
     expect(answerPad.antall).toEqual([{ valueInteger: 0 }]);
+  });
+});
+
+describe('A calculated or copied quantity without a unit', () => {
+  const CQF = 'http://hl7.org/fhir/StructureDefinition/cqf-expression';
+  const unit = (valueCoding: Coding): NonNullable<QuestionnaireItem['extension']>[number] => ({
+    url: 'http://hl7.org/fhir/StructureDefinition/questionnaire-unit',
+    valueCoding,
+  });
+  const quantityKeys = (answers: QuestionnaireResponseItemAnswer[] | null): string[] => Object.keys(answers?.[0]?.valueQuantity ?? {});
+
+  it.each<[string, NonNullable<QuestionnaireItem['extension']>[number]]>([
+    ['SDC calculatedExpression', sdc('3')],
+    ['sdf-calculatedExpression', { url: SDF, valueString: '3' }],
+    ['cqf-expression', { url: CQF, valueString: '3' }],
+  ])('gets no unit, system or code from %s', (_name, extension) => {
+    expect(quantityKeys(calculate({ type: 'quantity' }, extension))).toEqual(['value']);
+  });
+
+  it('gets only unit from a unit with only display', () => {
+    const answers = calculate({ type: 'quantity', extension: [unit({ display: 'kg' })] }, sdc('3'));
+
+    expect(answers?.[0]?.valueQuantity).toStrictEqual({ unit: 'kg', value: 3 });
   });
 });
 

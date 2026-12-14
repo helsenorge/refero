@@ -7,6 +7,9 @@
   answers (FHIR R4), every answer showed the nested items of the first answer, and a change was written to the first answer's nested item.
 - Fix: a read-only open-choice, and its PDF, shows an answer that is only free text (FHIR R4), not «Ikke besvart». Before, the text was only
   shown together with the «Annet» coding, so a calculated copy of «Annet» with text showed «Ikke besvart».
+- Fix: a calculated or copied quantity (SDC `calculatedExpression`, `sdf-calculatedExpression` or `cqf-expression`) on an item without a
+  `questionnaire-unit` no longer gets an empty `unit`, `system` and `code`, which is not valid FHIR. Each is left out when the unit does not
+  have it, as when the person fills in the quantity, so a unit with only a display gives only `unit`.
 - The peer dependency on `dompurify` is a range, `^3.4.17`, instead of an exact version. An app can then keep the 3.4 version it has, and
   does not have to install a new one together with refero. refero itself is still built and tested with the newest version.
 - Behaviour change: calculated values follow HN-Skjema and FHIR R4. `sdf-calculatedExpression` is a calculated number: it is only evaluated
