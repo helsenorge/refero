@@ -81,9 +81,8 @@ const GTableView = ({
       columns.map(columnLinkId => {
         const question = item?.item?.find(child => child.linkId === columnLinkId);
         return {
+          linkId: columnLinkId,
           header: question?.text ?? columnLinkId,
-          sourceLinkId: columnLinkId,
-          summaryLinkId: columnLinkId,
           sortable: question?.type !== 'group',
         };
       }),
@@ -114,11 +113,11 @@ const GTableView = ({
     return null;
   }
 
-  const onSort = (summaryLinkId: string): void => {
-    if (sortKey === summaryLinkId) {
+  const onSort = (columnLinkId: string): void => {
+    if (sortKey === columnLinkId) {
       setSortDir(previous => (previous === SortDirection.asc ? SortDirection.desc : SortDirection.asc));
     } else {
-      setSortKey(summaryLinkId);
+      setSortKey(columnLinkId);
       setSortDir(SortDirection.asc);
     }
   };

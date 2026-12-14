@@ -9,7 +9,7 @@ import { getSortedOrder } from '../tableModel';
 
 import { TableOrderingColum, TableOrderingFunctions } from '@/constants/codingsystems';
 
-const column = (linkId: string): Column => ({ header: linkId, sourceLinkId: linkId, summaryLinkId: linkId, sortable: true });
+const column = (linkId: string): Column => ({ linkId, header: linkId, sortable: true });
 const columns = [column('sum-date'), column('sum-time'), column('sum-int')];
 const gtableItem = (code?: QuestionnaireItem['code']): QuestionnaireItem => ({ linkId: 'sum', type: 'group', repeats: true, code });
 

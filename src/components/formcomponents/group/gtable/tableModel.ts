@@ -2,7 +2,7 @@ import type { QuestionnaireItem, QuestionnaireResponseItem, QuestionnaireRespons
 
 import { SortDirection } from '@helsenorge/designsystem-react/components/Table';
 
-import { sortRowsByKey } from './sorting';
+import { compareMixed } from './sorting';
 
 import { isHiddenItem } from '@/util';
 import { isEnableWhenEnabled } from '@/util/isEnableWhenEnabled';
@@ -70,8 +70,12 @@ export function getSortValues(occurrences: QuestionnaireResponseItem[], linkId: 
   });
 }
 
-/** The occurrences in display order (their indexes), sorted by one column's values. Empty values come last. */
+/** The occurrences in display order (their indexes), sorted by one column's values. Empty values come last ascending, first descending. */
 export function getSortedOrder(values: string[], direction: SortDirection = SortDirection.asc): number[] {
-  const rows = values.map((value, index) => ({ _rowIndex: String(index), value: value || undefined }));
-  return sortRowsByKey(rows, 'value', direction).map(row => Number(row._rowIndex));
+  return values
+    .map((_, index) => index)
+    .sort((a, b) => {
+      const cmp = compareMixed(values[a].trim(), values[b].trim());
+      return (direction === SortDirection.asc ? cmp : -cmp) || a - b;
+    });
 }

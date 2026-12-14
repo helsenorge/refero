@@ -2,43 +2,32 @@ import { describe, it, expect } from 'vitest';
 
 import { SortDirection } from '@helsenorge/designsystem-react/components/Table';
 
-import { sortRowsByKey } from '../sorting';
+import { getSortedOrder } from '../tableModel';
 
-describe('sortRowsByKey', () => {
-  it('numbers ascending/descending', () => {
-    const rows = [
-      { id: 'r1', k: '10' },
-      { id: 'r2', k: '2' },
-      { id: 'r3', k: '' }, // empty to bottom in asc
-    ];
-    const asc = sortRowsByKey(rows, 'k', SortDirection.asc).map(r => r.id);
-    const desc = sortRowsByKey(rows, 'k', SortDirection.desc).map(r => r.id);
-    expect(asc).toEqual(['r2', 'r1', 'r3']);
-    expect(desc).toEqual(['r3', 'r1', 'r2']);
+describe('getSortedOrder', () => {
+  it('sorts numbers, with empty values last ascending and first descending', () => {
+    const values = ['10', '2', ''];
+    expect(getSortedOrder(values, SortDirection.asc)).toEqual([1, 0, 2]);
+    expect(getSortedOrder(values, SortDirection.desc)).toEqual([2, 0, 1]);
   });
 
-  it('time aware', () => {
-    const rows = [{ k: '08:15' }, { k: '12:30' }, { k: '' }];
-    // function compares HH:mm only when both parse as time
-    const asc = sortRowsByKey(rows, 'k', SortDirection.asc).map(r => r.k);
-    expect(asc).toEqual(['08:15', '12:30', '']);
+  it('sorts times as times', () => {
+    expect(getSortedOrder(['12:30', '08:15', ''], SortDirection.asc)).toEqual([1, 0, 2]);
   });
 
-  it('date aware', () => {
-    const rows = [{ k: '2024-01-01' }, { k: '2023-12-31' }, { k: '' }];
-    const asc = sortRowsByKey(rows, 'k', SortDirection.asc).map(r => r.k);
-    expect(asc).toEqual(['2023-12-31', '2024-01-01', '']);
+  it('sorts dates as dates', () => {
+    expect(getSortedOrder(['2024-01-01', '2023-12-31', ''], SortDirection.asc)).toEqual([1, 0, 2]);
   });
 
-  it('string fallback is natural (localeCompare numeric)', () => {
-    const rows = [{ k: 'item9' }, { k: 'item10' }, { k: 'item2' }];
-    const asc = sortRowsByKey(rows, 'k', SortDirection.asc).map(r => r.k);
-    expect(asc).toEqual(['item2', 'item9', 'item10']);
+  it('sorts other text naturally', () => {
+    expect(getSortedOrder(['item9', 'item10', 'item2'], SortDirection.asc)).toEqual([2, 0, 1]);
   });
 
-  it('multi-value cells sort by first token', () => {
-    const rows = [{ k: 'B; C' }, { k: 'A; Z' }];
-    const asc = sortRowsByKey(rows, 'k', SortDirection.asc).map(r => r.k);
-    expect(asc).toEqual(['A; Z', 'B; C']);
+  it('sorts a text with a semicolon on the whole text', () => {
+    expect(getSortedOrder(['A; Z', 'A; B'], SortDirection.asc)).toEqual([1, 0]);
+  });
+
+  it('keeps the order of the response for equal values', () => {
+    expect(getSortedOrder(['b', 'a', 'b', 'a'], SortDirection.desc)).toEqual([0, 2, 1, 3]);
   });
 });
