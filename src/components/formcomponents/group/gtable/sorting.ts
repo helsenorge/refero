@@ -1,22 +1,16 @@
-// sorting.ts
 import type { QuestionnaireItem } from 'fhir/r4';
 
 import { SortDirection } from '@helsenorge/designsystem-react/components/Table';
 
 import { TableOrderingColum, TableOrderingFunctions } from '@/constants/codingsystems';
 
-/** A column of a gtable: its header text and the linkId of its question. */
 export type Column = {
+  linkId: string;
   header: string;
-  sourceLinkId: string;
-  summaryLinkId: string;
-  sortable?: boolean;
+  sortable: boolean;
 };
 
-// CodeSystems you use to configure sorting on the gTable group
-export const ORDER_COL_SYSTEM = TableOrderingColum;
-
-export function mapOrderFnToDir(code?: string): SortDirection | undefined {
+function mapOrderFnToDir(code?: string): SortDirection | undefined {
   if (!code) return undefined;
   const c = code.toUpperCase();
   if (c === 'ASC' || c === 'ASCENDING') return SortDirection.asc;
@@ -33,41 +27,19 @@ export function getDefaultSortFromGTableItem(
   const sortDir = mapOrderFnToDir(dirCode);
 
   const colCode = codes.find(c => c.system === TableOrderingColum)?.code;
-  const sortableColumns = columns.filter(c => c.sortable !== false);
-  const hasColumn = !!sortableColumns.find(c => c.summaryLinkId === colCode);
+  const sortableColumns = columns.filter(c => c.sortable);
+  const hasColumn = sortableColumns.some(c => c.linkId === colCode);
 
-  // Rows keep the order of the response unless the questionnaire asks for sorting. A direction without a
-  // (valid) column still asks for it, and sorts by the first column.
   if (hasColumn) {
     return { sortKey: colCode, sortDir: sortDir ?? SortDirection.asc };
   }
   if (sortDir) {
-    return { sortKey: sortableColumns[0]?.summaryLinkId, sortDir };
+    return { sortKey: sortableColumns[0]?.linkId, sortDir };
   }
   return {};
 }
 
-export function sortRowsByKey<T extends Record<string, string | undefined>>(rows: T[], key: string, direction: SortDirection): T[] {
-  const indexed = rows.map((row, i) => ({ row, i }));
-
-  indexed.sort((a, b) => {
-    const av = first(a.row[key]);
-    const bv = first(b.row[key]);
-    const cmp = compareMixed(av, bv);
-    if (cmp !== 0) return direction === 'asc' ? cmp : -cmp;
-    return a.i - b.i;
-  });
-
-  return indexed.map(x => x.row);
-}
-
-function first(v?: string): string {
-  if (!v) return '';
-  const t = v.split(';')[0]?.trim();
-  return t ?? '';
-}
-
-function compareMixed(a: string, b: string): number {
+export function compareMixed(a: string, b: string): number {
   const aE = a === '' || a == null;
   const bE = b === '' || b == null;
   if (aE && bE) return 0;

@@ -6,14 +6,15 @@ React component that consumes a [FHIR Questionnaire](https://hl7.org/fhir/R4/que
 
 **📖 Contents**
 
-| Section                                               | Description                            |
-| ----------------------------------------------------- | -------------------------------------- |
-| [Props](#props)                                       | Component properties and configuration |
-| [Callback API](#callback-api)                         | Event handlers and callbacks           |
-| [Component Plugins](#component-plugins)               | Custom component rendering system      |
-| [Scoring Functionality](#scoring-functionality)       | Questionnaire scoring features         |
-| [Mathematical Expressions](#mathematical-expressions) | FHIRPath calculations                  |
-| [Interface definitions](#interface-definitions)       | TypeScript types and interfaces        |
+| Section                                               | Description                                          |
+| ----------------------------------------------------- | ---------------------------------------------------- |
+| [Props](#props)                                       | Component properties and configuration               |
+| [Callback API](#callback-api)                         | Event handlers and callbacks                         |
+| [Component Plugins](#component-plugins)               | Custom component rendering system                    |
+| [Scoring Functionality](#scoring-functionality)       | Questionnaire scoring features                       |
+| [Mathematical Expressions](#mathematical-expressions) | FHIRPath calculations                                |
+| [Extensions and codes](docs/extensions/README.md)     | Definitions of the extensions and codes refero reads |
+| [Interface definitions](#interface-definitions)       | TypeScript types and interfaces                      |
 
 ---
 
@@ -251,8 +252,8 @@ effect.
 
 This callback is called when the form encounters an element with help. The callback should return a React.JSX.Element which is placed after
 the items label. If this is not specified, a default implementation is provided. The returned element is wrapped in a non-interactive
-container that toggles the help on click, so it should itself be (or contain) a native interactive element such as a `<button>`
-to be keyboard accessible. The callback is called with the following arguments:
+container that toggles the help on click, so it should itself be (or contain) a native interactive element such as a `<button>` to be
+keyboard accessible. The callback is called with the following arguments:
 
 - `item: QuestionnaireItem` This is the item for which the help button is about to be rendered.
 - `helpItem: QuestionnaireItem` This is the item containing the raw help text.
@@ -918,6 +919,8 @@ interface Resources {
   formRequiredSingleCheckbox: string;
   formRequiredMultiCheckbox: string;
   formRequiredRadiobuttonList: string;
+  tableRow?: string;
+  tableActions?: string;
 }
 ```
 

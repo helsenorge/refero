@@ -103,6 +103,20 @@ describe('PDR-REFERO-001 K20: an SDC value that does not fit the item type gives
     expect(answersOf((await calculated()).item, 'tom')).toEqual([]);
   });
 
+  it('K20 (PDR-REFERO-001): an answer that fit before is removed when tekst becomes abc, and stays out when tekst is emptied', async () => {
+    const questionnaire = q();
+    const withTekst = (response: QuestionnaireResponse, value?: string): QuestionnaireResponse =>
+      withOccurrences(response, 'tekst', [{ linkId: 'tekst', ...(value !== undefined && { answer: [{ valueString: value }] }) }]);
+
+    const twelve = await calculate(questionnaire, withTekst(newResponse(questionnaire), '12'));
+    const abc = await calculate(questionnaire, withTekst(twelve, 'abc'));
+    const empty = await calculate(questionnaire, withTekst(abc, undefined));
+
+    expect(answersOf(twelve.item, 'heltall')).toEqual([{ valueInteger: 12 }]);
+    expect(answersOf(abc.item, 'heltall')).toEqual([]);
+    expect(answersOf(empty.item, 'heltall')).toEqual([]);
+  });
+
   it('K20 (PDR-REFERO-001): the string source tekst keeps its answer abc', async () => {
     expect(answersOf((await calculated()).item, 'tekst')).toEqual([{ valueString: 'abc' }]);
   });

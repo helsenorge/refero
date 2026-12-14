@@ -76,7 +76,7 @@ describe('SDC calculatedExpression gives as many answers as the item may hold', 
   });
 });
 
-describe('a repeating open-choice with a row source', () => {
+describe('a repeating open-choice with a repetition context', () => {
   const answersPerRow = (control: QuestionnaireItem['extension']): (QuestionnaireResponseItemAnswer[] | undefined)[] => {
     const q: Questionnaire = {
       resourceType: 'Questionnaire',
@@ -127,16 +127,16 @@ describe('a repeating open-choice with a row source', () => {
   });
 });
 
-describe('a repeating question with a row source keeps all answers of a row', () => {
+describe('a repeating question with a repetition context keeps all answers of a row', () => {
   const copies = (
     type: string,
     control: QuestionnaireItem['extension'],
     rows: QuestionnaireResponseItemAnswer[][],
     {
       nested,
-      rowSource = "%resource.descendants().where(linkId='barn')",
+      repetitionExpression = "%resource.descendants().where(linkId='barn')",
       calc = "%row.item.where(linkId='barn.sykdom').answer.value",
-    }: { nested?: QuestionnaireItem; rowSource?: string; calc?: string | null } = {}
+    }: { nested?: QuestionnaireItem; repetitionExpression?: string; calc?: string | null } = {}
   ): QuestionnaireResponse['item'] => {
     const q: Questionnaire = {
       resourceType: 'Questionnaire',
@@ -159,7 +159,7 @@ describe('a repeating question with a row source keeps all answers of a row', ()
             ...(control ?? []),
             {
               url: REPETITION_CONTEXT,
-              valueExpression: { name: 'row', language: 'text/fhirpath', expression: rowSource },
+              valueExpression: { name: 'row', language: 'text/fhirpath', expression: repetitionExpression },
             },
             ...(calc ? [sdc(calc)] : []),
           ],
@@ -197,7 +197,7 @@ describe('a repeating question with a row source keeps all answers of a row', ()
 
   it('without a calculation, a row that is an answered question gives all its answers', () => {
     const items = copies('choice', [checkbox], [[{ valueCoding: ASTMA }, { valueCoding: DIABETES }]], {
-      rowSource: "%resource.descendants().where(linkId='barn.sykdom')",
+      repetitionExpression: "%resource.descendants().where(linkId='barn.sykdom')",
       calc: null,
     });
     expect(items?.map(i => i.answer)).toEqual([[{ valueCoding: ASTMA }, { valueCoding: DIABETES }]]);

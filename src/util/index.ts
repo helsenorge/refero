@@ -53,7 +53,6 @@ export function isStringEmpty(string: string | undefined): boolean {
   return string === '' || string === null || string === undefined;
 }
 
-/** Whether an item is read-only: in the questionnaire, or because the context it is rendered in is read-only. */
 export function isReadOnly(item?: QuestionnaireItem, renderContext?: RenderContext): boolean {
   if (item && item.readOnly) {
     return item.readOnly;
@@ -79,7 +78,6 @@ export function isRepeat(item?: QuestionnaireItem): boolean {
   return false;
 }
 
-/** Whether the item copies another answer (cqf-expression), in the valueString or the valueExpression form. */
 export function isDataReceiver(item?: QuestionnaireItem): boolean {
   return getAnyCopyExtension(item) !== undefined;
 }

@@ -20,6 +20,7 @@ import { getFormDefinition } from '@/reducers/form';
 import { RequiredLevelSelector } from '@/reducers/selectors';
 import { getId, getLabelText, getSublabelText } from '@/util';
 import { isInTable, type RenderContext } from '@/util/renderContext';
+import { tableRowText } from '@/util/tableTexts';
 
 type Props = {
   item?: QuestionnaireItem;
@@ -37,7 +38,6 @@ type Props = {
   afterLabelChildren?: React.JSX.Element | null;
   children?: React.ReactNode;
   formFieldTagId: string;
-  /** In a table the column header is the title: the label is kept for screen readers only. */
   renderContext?: RenderContext;
 };
 
@@ -70,37 +70,50 @@ export const ReferoLabel = ({
 
   const inTable = isInTable(renderContext);
 
+  const label = (
+    <Label
+      formFieldTag={level ? <FormFieldTag id={formFieldTagId} level={level} resources={errorLevelResources} /> : null}
+      labelId={labelId}
+      testId={testId}
+      labelTexts={
+        labelTexts || [
+          {
+            text: '',
+            type: 'subdued',
+          },
+        ]
+      }
+      htmlFor={htmlFor}
+      className={styles.pageReferoLabel}
+      afterLabelChildren={afterLabelChildren}
+    >
+      <SafeText as="span" text={lblText} className={styles.referoLabel_safetext}></SafeText>
+      {inTable && renderContext?.Row && <span>{`, ${tableRowText(resources)} ${renderContext.Row}`}</span>}
+    </Label>
+  );
+  const helpButton = (
+    <RenderHelpButton item={item} setIsHelpVisible={setIsHelpVisible} isHelpVisible={isHelpVisible} ariaLabeledBy={labelId} />
+  );
+
   return (
     <>
-      <div className={inTable ? commonStyles.visuallyHidden : styles.referoLabel_label_wrapper}>
-        <div>
-          <Label
-            formFieldTag={level ? <FormFieldTag id={formFieldTagId} level={level} resources={errorLevelResources} /> : null}
-            labelId={labelId}
-            testId={testId}
-            labelTexts={
-              labelTexts || [
-                {
-                  text: '',
-                  type: 'subdued',
-                },
-              ]
-            }
-            htmlFor={htmlFor}
-            className={styles.pageReferoLabel}
-            afterLabelChildren={afterLabelChildren}
-          >
-            <SafeText as="span" text={lblText} className={styles.referoLabel_safetext}></SafeText>
-            {inTable && renderContext?.Row && <span>{`, ${resources?.tableRow ?? 'rad'} ${renderContext.Row}`}</span>}
-          </Label>
-        </div>
-        <div className={styles.referoLabel_extraLabel_and_helpButton_wrapper}>
-          {dateLabel && <span className={styles.referoLabel_extraLabel}>{dateLabel}</span>}
-          <div className={styles.referoLabel_helpButton}>
-            <RenderHelpButton item={item} setIsHelpVisible={setIsHelpVisible} isHelpVisible={isHelpVisible} ariaLabeledBy={labelId} />
+      {inTable ? (
+        <>
+          <div className={commonStyles.visuallyHidden}>
+            {label}
+            {dateLabel && <span>{dateLabel}</span>}
+          </div>
+          {helpButton}
+        </>
+      ) : (
+        <div className={styles.referoLabel_label_wrapper}>
+          <div>{label}</div>
+          <div className={styles.referoLabel_extraLabel_and_helpButton_wrapper}>
+            {dateLabel && <span className={styles.referoLabel_extraLabel}>{dateLabel}</span>}
+            <div className={styles.referoLabel_helpButton}>{helpButton}</div>
           </div>
         </div>
-      </div>
+      )}
       {children}
       {subLabelText && !inTable && <SubLabel id={sublabelId} testId={sublabelTestId} subLabelText={subLabelText} />}
       {attachmentLabel && <SubLabel subLabelText={attachmentLabel} testId={`${id}-attachment-sublabel`} />}

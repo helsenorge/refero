@@ -4,6 +4,7 @@ import type {
   QuestionnaireResponse,
   QuestionnaireResponseItemAnswer,
   QuestionnaireResponseItem,
+  QuestionnaireItemEnableWhen,
   Extension,
   Coding,
   Quantity,
@@ -11,6 +12,7 @@ import type {
 } from 'fhir/r4';
 
 import itemType from '../constants/itemType';
+import { getDescendantLinkIds } from './descendantLinkIds';
 import {
   ALL_DEPENDENCIES,
   analyzeExpression,
@@ -25,6 +27,7 @@ import {
   getCopyExpressionText,
   getItemControlExtensionValue,
   getItemCopyVariableName,
+  getMinOccursExtensionValue,
   getRepetitionContextExtension,
   isItemCopyTarget,
   isSdcCalculationAllowed,
@@ -36,6 +39,7 @@ import {
   type FhirPathCalculationOptions,
   type ResolvedFhirPathCalculationOptions,
 } from './fhirPathOptions';
+import { isEnableWhenEnabled, isEnabledWithParents } from './isEnableWhenEnabled';
 import {
   enableWhenMatchesAnswer,
   getAllResponseitemsByLinkIdAndQuestionnaireResponse,
@@ -44,6 +48,7 @@ import {
   getResponseItemWithPath,
   type Path,
 } from './refero-core';
+import { hasValueX, pruneEmptyAnswers, resetAnswerValuePure } from './resetAnswerValue';
 import { answerFitsItemType, createQuantity, toSdcAnswer } from './sdcAnswer';
 import { isQuantity } from './typeguards';
 
@@ -52,6 +57,7 @@ import { getDecimalValue } from '.';
 import { Extensions } from '@/constants/extensions';
 import { OPEN_CHOICE_ID } from '@/constants/index';
 import itemControlConstants from '@/constants/itemcontrol';
+import { QuestionnaireItemEnableBehaviorCodes } from '@/types/fhirEnums';
 
 function answersTheItemHolds(qItem: QuestionnaireItem, answers: QuestionnaireResponseItemAnswer[]): QuestionnaireResponseItemAnswer[] {
   const isCheckbox = getItemControlExtensionValue(qItem)?.some(coding => coding.code === itemControlConstants.CHECKBOX) ?? false;
@@ -68,16 +74,10 @@ export interface AnswerPad {
   [linkId: string]: number | undefined | string | Coding | boolean | Coding[] | Quantity | QuestionnaireResponseItemAnswer[] | null;
 }
 
-/**
- * The occurrences an item copy produced under one parent. The AnswerPad cannot carry these: it maps a linkId
- * to one answer list and writes that list to every occurrence.
- */
-export interface ItemCopy {
-  /** Path to the parent item; empty for top level items. */
+export interface Repetitions {
   parentPath: Path[];
   linkId: string;
   items: QuestionnaireResponseItem[];
-  /** The parent's children in questionnaire order, so a first occurrence can be inserted in the right place. */
   siblingOrder: string[];
 }
 
@@ -88,16 +88,11 @@ function isResponseItemList(result: unknown[]): result is QuestionnaireResponseI
   );
 }
 
-/**
- * rowValues are the elements of the repetition context as fhirpath.js returned them: response items carry its type
- * information, without which %row.item finds nothing, so they are what the variable is bound to.
- */
-interface SelectedItems {
+interface RepetitionElements {
   rowValues: unknown[];
   extension: Extension;
 }
 
-/** fhirpath.js may attach bookkeeping properties to the objects it returns; a JSON round trip keeps plain FHIR. */
 function toPlainItems(items: QuestionnaireResponseItem[]): QuestionnaireResponseItem[] {
   return JSON.parse(JSON.stringify(items));
 }
@@ -107,7 +102,6 @@ function answersWithoutNestedItems(item: QuestionnaireResponseItem): Questionnai
   return (item.answer ?? []).map(({ item: _nested, ...answer }) => answer);
 }
 
-/** An unanswered response item; like generateQuestionnaireResponse, a question's children go under answer[0].item. */
 function emptyResponseItem(qItem: QuestionnaireItem): QuestionnaireResponseItem {
   const responseItem: QuestionnaireResponseItem = { linkId: qItem.linkId, ...(qItem.text && { text: qItem.text }) };
   if (!qItem.item?.length) return responseItem;
@@ -115,85 +109,161 @@ function emptyResponseItem(qItem: QuestionnaireItem): QuestionnaireResponseItem 
   return qItem.type === itemType.GROUP ? { ...responseItem, item: children } : { ...responseItem, answer: [{ item: children }] };
 }
 
-/**
- * Removes the answers of a copy's questions that their enableWhen turns off, so a question that is turned off has no
- * answer, as elsewhere in the form. A condition's question is looked up in the same copy first, then in the whole
- * response. The questions are checked in order, so a condition sees the answers already removed before it.
- */
-export function withoutDisabledAnswers(
-  qItems: QuestionnaireItem[],
-  children: QuestionnaireResponseItem[],
-  response: QuestionnaireResponse
-): QuestionnaireResponseItem[] {
-  const result = [...children];
-  const answersOf = (linkId: string): QuestionnaireResponseItemAnswer[] | undefined => {
-    const inCopy = getResponseItemsWithLinkId(linkId, result);
-    const found = inCopy.length > 0 ? inCopy : getResponseItemsWithLinkId(linkId, response.item);
-    return found.length > 0 ? found.flatMap(item => item.answer ?? []) : undefined;
-  };
-  result.forEach((child, index) => {
-    const qChild = qItems.find(q => q.linkId === child.linkId);
-    if (!qChild?.enableWhen?.length || !child.answer) return;
-    const matches = qChild.enableWhen.map(condition => enableWhenMatchesAnswer(condition, answersOf(condition.question)));
-    const enabled = qChild.enableBehavior === 'all' ? matches.every(Boolean) : matches.some(Boolean);
-    if (!enabled) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { answer: _removed, ...withoutAnswer } = child;
-      result[index] = withoutAnswer;
-    }
-  });
-  return result;
+function hasCondition(qItems: QuestionnaireItem[] | undefined): boolean {
+  return (qItems ?? []).some(qItem => !!qItem.enableWhen?.length || hasCondition(qItem.item));
 }
 
-/** A response item's children: answer[0].item for a question with nested items, item otherwise. */
+function occurrencesKeptWhenDisabled(qItem: QuestionnaireItem): number {
+  return Math.max(getMinOccursExtensionValue(qItem) ?? 0, 1);
+}
+
+function childLists(responseItem: QuestionnaireResponseItem): QuestionnaireResponseItem[][] {
+  return [responseItem.item, ...(responseItem.answer ?? []).map(answer => answer.item)].filter(
+    (list): list is QuestionnaireResponseItem[] => !!list
+  );
+}
+
+function clearAnswers(qItem: QuestionnaireItem, responseItem: QuestionnaireResponseItem): void {
+  for (const list of childLists(responseItem)) {
+    for (const child of list) {
+      const qChild = qItem.item?.find(q => q.linkId === child.linkId);
+      if (qChild) clearAnswers(qChild, child);
+    }
+  }
+  const answers = pruneEmptyAnswers(
+    responseItem.answer?.map(answer => (hasValueX(answer) ? { ...resetAnswerValuePure({ answer, item: qItem }) } : answer))
+  );
+  if (answers) responseItem.answer = answers;
+  else delete responseItem.answer;
+}
+
+type OutsideCondition = (condition: QuestionnaireItemEnableWhen, enableBehavior: string | undefined) => boolean;
+
+function conditionsHold(matches: boolean[], enableBehavior: string | undefined): boolean {
+  return enableBehavior === QuestionnaireItemEnableBehaviorCodes.ALL ? matches.every(Boolean) : matches.some(Boolean);
+}
+
+function findInScopes(linkId: string, scopes: QuestionnaireResponseItem[]): QuestionnaireResponseItem[] | undefined {
+  for (let i = scopes.length - 1; i >= 0; i--) {
+    if (scopes[i].linkId === linkId) return [scopes[i]];
+    const found = getResponseItemsWithLinkId(linkId, getChildResponseItems(scopes[i]));
+    if (found.length > 0) return found;
+  }
+  return undefined;
+}
+
+function isEnabledInRow(qItem: QuestionnaireItem, scopes: QuestionnaireResponseItem[], outside: OutsideCondition): boolean {
+  if (!qItem.enableWhen?.length) return true;
+  const matches = qItem.enableWhen.map(condition => {
+    const found = findInScopes(condition.question, scopes);
+    return found
+      ? conditionsHold(
+          found.map(item => enableWhenMatchesAnswer(condition, item.answer)),
+          qItem.enableBehavior
+        )
+      : outside(condition, qItem.enableBehavior);
+  });
+  return conditionsHold(matches, qItem.enableBehavior);
+}
+
+function clearDisabledDescendants(qItem: QuestionnaireItem, scopes: QuestionnaireResponseItem[], outside: OutsideCondition): void {
+  const responseItem = scopes[scopes.length - 1];
+  for (const list of childLists(responseItem)) {
+    for (const qChild of qItem.item ?? []) {
+      const occurrences = list.filter(child => child.linkId === qChild.linkId);
+      const firstEnabled = occurrences.length > 0 && isEnabledInRow(qChild, [...scopes, occurrences[0]], outside);
+      occurrences.forEach((occurrence, index) => {
+        if (firstEnabled && (index === 0 || isEnabledInRow(qChild, [...scopes, occurrence], outside))) {
+          clearDisabledDescendants(qChild, [...scopes, occurrence], outside);
+          return;
+        }
+        clearAnswers(qChild, occurrence);
+        if (qChild.repeats && index >= occurrencesKeptWhenDisabled(qChild)) list.splice(list.indexOf(occurrence), 1);
+      });
+    }
+  }
+}
+
+interface SettleContext {
+  questionnaire: Questionnaire;
+  responseItems: QuestionnaireResponseItem[];
+  parentPath: Path[];
+  conditionInRows: boolean;
+}
+
+function settleEnableWhen(
+  qItem: QuestionnaireItem,
+  occurrences: QuestionnaireResponseItem[],
+  { questionnaire, responseItems, parentPath, conditionInRows }: SettleContext
+): QuestionnaireResponseItem[] {
+  if (occurrences.length === 0) return occurrences;
+  const pathOf = (index: number): Path[] => [...parentPath, { linkId: qItem.linkId, index }];
+  const firstEnabled = isEnabledWithParents(questionnaire, pathOf(0), responseItems);
+  const outsideResults = new Map<string | undefined, Map<QuestionnaireItemEnableWhen, boolean>>();
+  const outside: OutsideCondition = (condition, enableBehavior) => {
+    let results = outsideResults.get(enableBehavior);
+    if (!results) {
+      results = new Map<QuestionnaireItemEnableWhen, boolean>();
+      outsideResults.set(enableBehavior, results);
+    }
+    const known = results.get(condition);
+    if (known !== undefined) return known;
+    const enabled = isEnableWhenEnabled([condition], enableBehavior, pathOf(0), responseItems);
+    results.set(condition, enabled);
+    return enabled;
+  };
+  const enabledAt = (index: number): boolean =>
+    firstEnabled && (index === 0 || !conditionInRows || isEnabledWithParents(questionnaire, pathOf(index), responseItems));
+  return occurrences.filter((occurrence, index) => {
+    if (enabledAt(index)) {
+      clearDisabledDescendants(qItem, [occurrence], outside);
+      return true;
+    }
+    clearAnswers(qItem, occurrence);
+    return index < occurrencesKeptWhenDisabled(qItem);
+  });
+}
+
 export function getChildResponseItems(responseItem: QuestionnaireResponseItem): QuestionnaireResponseItem[] {
   return [...(responseItem.item ?? []), ...(responseItem.answer ?? []).flatMap(answer => answer.item ?? [])];
 }
-/**
- * Replaces the occurrences of each copied item under its parent, in place. The first occurrence's position is
- * kept; when there were none, the new ones go before the first sibling that comes later in the questionnaire.
- */
-export function applyItemCopies(
+export function applyRepetitions(
   response: QuestionnaireResponse,
   questionnaire: Questionnaire | null | undefined,
-  copies: ItemCopy[]
+  repetitions: Repetitions[]
 ): void {
-  for (const copy of copies) {
-    const siblings = getOrCreateSiblingsForItemCopy(response, questionnaire, copy);
+  for (const repetition of repetitions) {
+    const siblings = getOrCreateSiblingsForRepetitions(response, questionnaire, repetition);
     if (!siblings) continue;
 
-    const current = siblings.filter(sibling => sibling.linkId === copy.linkId);
-    if (JSON.stringify(current) === JSON.stringify(copy.items)) continue;
+    const current = siblings.filter(sibling => sibling.linkId === repetition.linkId);
+    if (JSON.stringify(current) === JSON.stringify(repetition.items)) continue;
 
-    let insertAt = siblings.findIndex(sibling => sibling.linkId === copy.linkId);
+    let insertAt = siblings.findIndex(sibling => sibling.linkId === repetition.linkId);
     if (insertAt === -1) {
-      const ownPosition = copy.siblingOrder.indexOf(copy.linkId);
-      insertAt = siblings.findIndex(sibling => copy.siblingOrder.indexOf(sibling.linkId) > ownPosition);
+      const ownPosition = repetition.siblingOrder.indexOf(repetition.linkId);
+      insertAt = siblings.findIndex(sibling => repetition.siblingOrder.indexOf(sibling.linkId) > ownPosition);
       if (insertAt === -1) insertAt = siblings.length;
     }
     for (let i = siblings.length - 1; i >= 0; i--) {
-      if (siblings[i].linkId === copy.linkId) siblings.splice(i, 1);
+      if (siblings[i].linkId === repetition.linkId) siblings.splice(i, 1);
     }
-    siblings.splice(insertAt, 0, ...copy.items);
+    siblings.splice(insertAt, 0, ...repetition.items);
   }
 }
 
-/**
- * The array the copied occurrences live in: the top level items, a group's item, or for a question with nested
- * items its answer[0].item, which is created (with an empty answer if needed) the first time a copy lands there.
- */
-function getOrCreateSiblingsForItemCopy(
+function getOrCreateSiblingsForRepetitions(
   response: QuestionnaireResponse,
   questionnaire: Questionnaire | null | undefined,
-  copy: ItemCopy
+  repetition: Repetitions
 ): QuestionnaireResponseItem[] | undefined {
-  if (copy.parentPath.length === 0) {
+  if (repetition.parentPath.length === 0) {
     response.item ??= [];
     return response.item;
   }
-  const parent = getResponseItemWithPath(copy.parentPath, { Content: response });
+  const parent = getResponseItemWithPath(repetition.parentPath, { Content: response });
   if (!parent) return undefined;
-  const parentLinkId = copy.parentPath[copy.parentPath.length - 1].linkId;
+  const parentLinkId = repetition.parentPath[repetition.parentPath.length - 1].linkId;
   if (getQuestionnaireDefinitionItem(parentLinkId, questionnaire?.item)?.type === itemType.GROUP) {
     parent.item ??= [];
     return parent.item;
@@ -204,20 +274,16 @@ function getOrCreateSiblingsForItemCopy(
   return parent.answer[0].item;
 }
 
-function containsItemCopyTarget(items: QuestionnaireItem[] | undefined): boolean {
-  return (items ?? []).some(item => isItemCopyTarget(item) || containsItemCopyTarget(item.item));
+function containsRepetitionTarget(items: QuestionnaireItem[] | undefined): boolean {
+  return (items ?? []).some(item => isItemCopyTarget(item) || containsRepetitionTarget(item.item));
 }
 
-/**
- * A response with the item copies already applied, for a newly generated response: the calculations otherwise
- * only run when an answer changes, so until then each copied group would show its single template occurrence.
- */
-export function withItemCopiesApplied(questionnaire: Questionnaire, response: QuestionnaireResponse): QuestionnaireResponse {
-  if (!containsItemCopyTarget(questionnaire.item)) return response;
+export function withRepetitionsApplied(questionnaire: Questionnaire, response: QuestionnaireResponse): QuestionnaireResponse {
+  if (!containsRepetitionTarget(questionnaire.item)) return response;
   const engine = new FhirPathExtensions(questionnaire);
-  const copies = engine.collectItemCopies(engine.evaluateAllExpressions(response));
+  const repetitions = engine.collectRepetitions(engine.evaluateAllExpressions(response));
   const result = structuredClone(response);
-  applyItemCopies(result, questionnaire, copies);
+  applyRepetitions(result, questionnaire, repetitions);
   return result;
 }
 
@@ -262,8 +328,10 @@ export class FhirPathExtensions {
   private questionnaireForExpressions?: Questionnaire;
   private options: ResolvedFhirPathCalculationOptions;
   private fhirScoreCache: Map<string, QuestionnaireItem> = new Map<string, QuestionnaireItem>();
-  /** linkIds of the items with sdf-item-repetition-context, known from the questionnaire. */
-  private itemCopyTargets: Set<string> = new Set<string>();
+  private repetitionTargets: Set<string> = new Set<string>();
+  private settledTargets: Set<string> = new Set<string>();
+  private targetsConditionedInRows: Set<string> = new Set<string>();
+  private holdsSettledTarget: Set<string> = new Set<string>();
   /**
    * Recent results per linkId, with the expression and the signature of the response parts they were computed
    * from. A result is reused when the signature matches; see expressionDependencies.
@@ -283,26 +351,45 @@ export class FhirPathExtensions {
 
   private initializeCaches(questionnaire: Questionnaire): void {
     this.traverseQuestionnaire(questionnaire);
+    this.findTargetsToSettle(questionnaire.item ?? [], false);
   }
 
-  /**
-   * Repetition targets and the items under them are left out of fhirScoreCache: their expressions read the
-   * repetition's variable and only make sense per repetition, which evaluateCalculatedExpressions does.
-   */
-  private traverseQuestionnaire(qItem: Questionnaire | QuestionnaireItem, insideItemCopy = false): void {
+  private findTargetsToSettle(qItems: QuestionnaireItem[], conditionAbove: boolean): boolean {
+    let holdsTarget = false;
+    for (const qItem of qItems) {
+      const conditioned = conditionAbove || !!qItem.enableWhen?.length;
+      if (this.repetitionTargets.has(qItem.linkId)) {
+        if (conditioned || hasCondition(qItem.item)) {
+          this.settledTargets.add(qItem.linkId);
+          holdsTarget = true;
+        }
+        if (qItem.enableWhen?.length) {
+          const inRows = getDescendantLinkIds(qItem);
+          if (qItem.enableWhen.some(condition => inRows.has(condition.question))) this.targetsConditionedInRows.add(qItem.linkId);
+        }
+        continue;
+      }
+      if (this.findTargetsToSettle(qItem.item ?? [], conditioned)) {
+        this.holdsSettledTarget.add(qItem.linkId);
+        holdsTarget = true;
+      }
+    }
+    return holdsTarget;
+  }
+
+  private traverseQuestionnaire(qItem: Questionnaire | QuestionnaireItem, insideRepetition = false): void {
     const isTarget = this.isOfTypeQuestionnaireItem(qItem) && isItemCopyTarget(qItem);
     if (isTarget) {
-      this.itemCopyTargets.add(qItem.linkId);
+      this.repetitionTargets.add(qItem.linkId);
     }
 
     if (qItem.item) {
       for (const subItem of qItem.item) {
-        this.traverseQuestionnaire(subItem, insideItemCopy || isTarget);
+        this.traverseQuestionnaire(subItem, insideRepetition || isTarget);
       }
     }
 
-    // A repetition target's own calculatedExpression is evaluated per element, by buildCopiedOccurrences.
-    if (insideItemCopy || isTarget) {
+    if (insideRepetition || isTarget) {
       return;
     }
     return this.processItem(qItem);
@@ -353,7 +440,6 @@ export class FhirPathExtensions {
    * where it is being called from.
    */
   private getExpressionExtension(qItem: QuestionnaireItem, legacyPreference: 'copy' | 'calculated'): Extension | undefined {
-    // FHIR R4: display items and groups cannot have an answer, so an expression on them is never evaluated.
     if (qItem.type === itemType.DISPLAY || qItem.type === itemType.GROUP) return undefined;
     const calculatedExtension = getCalculatedExpressionExtension(qItem);
     const copyExtension = getAnyCopyExtension(qItem);
@@ -389,7 +475,7 @@ export class FhirPathExtensions {
   }
   public evaluateAllExpressions(questionnaireResponse: QuestionnaireResponse): QuestionnaireResponse {
     try {
-      return this.evaluateCalculatedExpressions(questionnaireResponse);
+      return this.withEnableWhenSettled(this.evaluateCalculatedExpressions(questionnaireResponse));
     } finally {
       this.evaluationCopy = undefined;
       this.responseIndex = undefined;
@@ -413,7 +499,6 @@ export class FhirPathExtensions {
       for (const [key, value] of this.fhirScoreCache) {
         const expressionExtension = this.getExpressionExtension(value, 'calculated');
         if (!expressionExtension) continue;
-        if (this.itemCopyTargets.has(key)) continue; // its occurrences are returned by collectItemCopies
         answerPad[key] = this.evaluateExpressionDetailed(value, expressionExtension, questionnaireResponse).answers;
       }
     } finally {
@@ -423,18 +508,14 @@ export class FhirPathExtensions {
     return answerPad;
   }
 
-  /**
-   * The occurrences of every item copy target in a response produced by evaluateAllExpressions, grouped by
-   * parent. Item copies inside a copied group are part of the outer copy and are not listed separately.
-   */
-  public collectItemCopies(questionnaireResponse: QuestionnaireResponse): ItemCopy[] {
-    const copies: ItemCopy[] = [];
+  public collectRepetitions(questionnaireResponse: QuestionnaireResponse): Repetitions[] {
+    const repetitions: Repetitions[] = [];
     const walk = (qItems: QuestionnaireItem[], qrItems: QuestionnaireResponseItem[], parentPath: Path[]): void => {
       const siblingOrder = qItems.map(q => q.linkId);
       for (const qItem of qItems) {
         const occurrences = qrItems.filter(qrItem => qrItem.linkId === qItem.linkId);
-        if (this.itemCopyTargets.has(qItem.linkId)) {
-          copies.push({ parentPath, linkId: qItem.linkId, items: occurrences, siblingOrder });
+        if (this.repetitionTargets.has(qItem.linkId)) {
+          repetitions.push({ parentPath, linkId: qItem.linkId, items: occurrences, siblingOrder });
           continue;
         }
         if (!qItem.item?.length) continue;
@@ -445,10 +526,38 @@ export class FhirPathExtensions {
       }
     };
     walk(this.questionnaire.item ?? [], questionnaireResponse.item ?? [], []);
-    return copies;
+    return repetitions;
   }
 
-  /** Copy and SDC calculated expressions may use valueExpression; other expressions are read from valueString only. */
+  private withEnableWhenSettled(questionnaireResponse: QuestionnaireResponse): QuestionnaireResponse {
+    if (this.settledTargets.size === 0) return questionnaireResponse;
+    const response = structuredClone(questionnaireResponse);
+    const responseItems = response.item ?? [];
+    const walk = (qItems: QuestionnaireItem[], lists: QuestionnaireResponseItem[][], parentPath: Path[]): void => {
+      for (const list of lists) {
+        for (const qItem of qItems) {
+          const occurrences = list.filter(qrItem => qrItem.linkId === qItem.linkId);
+          if (this.settledTargets.has(qItem.linkId)) {
+            const kept = settleEnableWhen(qItem, occurrences, {
+              questionnaire: this.questionnaire,
+              responseItems,
+              parentPath,
+              conditionInRows: this.targetsConditionedInRows.has(qItem.linkId),
+            });
+            occurrences.filter(occurrence => !kept.includes(occurrence)).forEach(dropped => list.splice(list.indexOf(dropped), 1));
+            continue;
+          }
+          if (!this.holdsSettledTarget.has(qItem.linkId)) continue;
+          occurrences.forEach((occurrence, index) => {
+            walk(qItem.item ?? [], childLists(occurrence), [...parentPath, { linkId: qItem.linkId, ...(qItem.repeats && { index }) }]);
+          });
+        }
+      }
+    };
+    walk(this.questionnaire.item ?? [], [responseItems], []);
+    return response;
+  }
+
   private getExpressionText(expressionExtension: Extension): string | undefined {
     return expressionExtension.url === Extensions.COPY_EXPRESSION_URL ||
       expressionExtension.url === Extensions.SDC_CALCULATED_EXPRESSION_URL
@@ -456,15 +565,11 @@ export class FhirPathExtensions {
       : expressionExtension.valueString;
   }
 
-  /**
-   * The elements of the item's sdf-item-repetition-context, or undefined when it has none. Evaluated against the
-   * shared private copy, so a target inside a repeating group does not clone the response once per outer row.
-   */
-  private selectItemsToCopy(
+  private selectRepetitionElements(
     qItem: QuestionnaireItem,
     response: QuestionnaireResponse,
     envVars: FhirPathEnvVars
-  ): SelectedItems | undefined {
+  ): RepetitionElements | undefined {
     const extension = getRepetitionContextExtension(qItem);
     const expression = extension?.valueExpression?.expression;
     if (!extension || !expression) return undefined;
@@ -477,10 +582,6 @@ export class FhirPathExtensions {
     return { rowValues, extension };
   }
 
-  /**
-   * The answers for a repeating question's element: from the question's own calculatedExpression evaluated with the
-   * element bound, or else the element itself (a value, or a question item's answer). Every answer is kept.
-   */
   private answersForElement(
     qItem: QuestionnaireItem,
     variableName: string,
@@ -495,9 +596,9 @@ export class FhirPathExtensions {
     return computed.filter(answer => Object.entries(answer).some(([key, value]) => key.startsWith('value') && value !== undefined));
   }
 
-  private buildCopiedOccurrences(
+  private buildRepetitions(
     qItem: QuestionnaireItem,
-    selected: SelectedItems,
+    selected: RepetitionElements,
     envVars: FhirPathEnvVars,
     response: QuestionnaireResponse,
     traverseItems: (
@@ -509,9 +610,7 @@ export class FhirPathExtensions {
     const variableName = getItemCopyVariableName(selected.extension);
     const occurrence: QuestionnaireResponseItem = { linkId: qItem.linkId, ...(qItem.text && { text: qItem.text }) };
     const childrenFor = (rowEnvVars: FhirPathEnvVars): QuestionnaireResponseItem[] | undefined =>
-      qItem.item?.length
-        ? withoutDisabledAnswers(qItem.item, traverseItems(qItem.item, qItem.item.map(emptyResponseItem), rowEnvVars), response)
-        : undefined;
+      qItem.item?.length ? traverseItems(qItem.item, qItem.item.map(emptyResponseItem), rowEnvVars) : undefined;
 
     return selected.rowValues.map(rowValue => {
       const rowEnvVars = { ...envVars, [variableName]: rowValue };
@@ -600,8 +699,6 @@ export class FhirPathExtensions {
     response: QuestionnaireResponse,
     envVars: FhirPathEnvVars = {}
   ): EvaluatedExpression {
-    // Not remembered inside a copied row: there the answers keep the nested items of the occurrence being evaluated,
-    // not those of the first occurrence in the response, so a result from outside the row does not fit.
     if (Object.keys(envVars).length > 0) {
       return this.computeExpression(qItem, expressionExtension, response, envVars);
     }
@@ -649,10 +746,8 @@ export class FhirPathExtensions {
         const answers = isCalculated ? answersTheItemHolds(qItem, fitting) : fitting;
         return { answers: answers.length > 0 ? answers : null, omitted: fitting.length === 0 && copied.length > 0 };
       }
-      // Inside a repetition the first occurrence in the whole response belongs to another one, so nested items
-      // are left to the caller, which keeps the ones of the occurrence being evaluated.
-      const insideItemCopy = Object.keys(envVars).length > 0;
-      const qrItem = insideItemCopy ? undefined : getAllResponseitemsByLinkIdAndQuestionnaireResponse(qItem.linkId, response);
+      const insideRepetition = Object.keys(envVars).length > 0;
+      const qrItem = insideRepetition ? undefined : getAllResponseitemsByLinkIdAndQuestionnaireResponse(qItem.linkId, response);
       const itemAnswer = isSdcCalculated
         ? result.map(value => toSdcAnswer(qItem, value)).filter((x): x is QuestionnaireResponseItemAnswer => x !== undefined)
         : this.toLegacyAnswers(qItem, result);
@@ -704,9 +799,10 @@ export class FhirPathExtensions {
         break;
       case itemType.QUANTITY:
         itemAnswer.push(
-          ...result.map((x: string | number | Quantity): QuestionnaireResponseItemAnswer => ({
-            valueQuantity: isQuantity(x) ? x : createQuantity(qItem, x),
-          }))
+          ...result.flatMap((x: string | number | Quantity): QuestionnaireResponseItemAnswer[] => {
+            const valueQuantity = isQuantity(x) ? x : createQuantity(qItem, x);
+            return Object.keys(valueQuantity).length > 0 ? [{ valueQuantity }] : [];
+          })
         );
         break;
       case itemType.DATE:
@@ -755,10 +851,10 @@ export class FhirPathExtensions {
       const result: QuestionnaireResponseItem[] = [];
 
       for (const qItem of qItems) {
-        const selected = this.selectItemsToCopy(qItem, response, envVars);
+        const selected = this.selectRepetitionElements(qItem, response, envVars);
         if (selected) {
           result.push(
-            ...this.buildCopiedOccurrences(qItem, selected, envVars, response, (childQItems, childQrItems, childEnvVars) =>
+            ...this.buildRepetitions(qItem, selected, envVars, response, (childQItems, childQrItems, childEnvVars) =>
               traverseItems(childQItems, childQrItems, response, childEnvVars)
             )
           );

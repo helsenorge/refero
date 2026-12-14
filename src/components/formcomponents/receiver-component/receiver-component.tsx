@@ -269,7 +269,6 @@ const ReceiverComponent = ({
     );
   };
 
-  // Declared after the callbacks it uses. It runs once, after the first render.
   React.useEffect(() => {
     if (fetchReceivers) {
       fetchReceivers(loadSuccessCallback, loadErrorCallback);

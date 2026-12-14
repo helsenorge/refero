@@ -1,0 +1,179 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "repetition-enablewhen",
+  "language": "nb-NO",
+  "name": "Gjentakelse_med_enableWhen",
+  "title": "Gjentakelse med enableWhen",
+  "status": "draft",
+  "publisher": "NHN",
+  "meta": {
+    "profile": ["http://ehelse.no/fhir/StructureDefinition/sdf-Questionnaire"],
+    "tag": [
+      {
+        "system": "urn:ietf:bcp:47",
+        "code": "nb-NO",
+        "display": "Bokmål"
+      }
+    ]
+  },
+  "subjectType": ["Patient"],
+  "item": [
+    {
+      "linkId": "medisiner",
+      "text": "Medisiner",
+      "type": "group",
+      "repeats": true,
+      "extension": [
+        {
+          "url": "http://ehelse.no/fhir/StructureDefinition/repeatstext",
+          "valueString": "Legg til medisin"
+        }
+      ],
+      "item": [
+        {
+          "linkId": "medisiner.navn",
+          "text": "Navn",
+          "type": "string"
+        },
+        {
+          "linkId": "medisiner.dose",
+          "text": "Dose",
+          "type": "decimal"
+        },
+        {
+          "linkId": "medisiner.vis-dose",
+          "text": "Vis dose",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "linkId": "vis-kopi",
+      "text": "Vis kopi",
+      "type": "boolean"
+    },
+    {
+      "linkId": "vis-detaljer",
+      "text": "Vis detaljer",
+      "type": "boolean"
+    },
+    {
+      "linkId": "kopi",
+      "text": "Kopi av medisiner",
+      "type": "group",
+      "repeats": true,
+      "readOnly": true,
+      "extension": [
+        {
+          "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl",
+          "valueCodeableConcept": {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/ValueSet/questionnaire-item-control",
+                "code": "gtable"
+              }
+            ]
+          }
+        },
+        {
+          "url": "http://helsenorge.no/fhir/StructureDefinition/sdf-item-repetition-context",
+          "valueExpression": {
+            "name": "row",
+            "language": "text/fhirpath",
+            "expression": "%resource.descendants().where(linkId='medisiner')"
+          }
+        }
+      ],
+      "enableWhen": [
+        {
+          "question": "vis-kopi",
+          "operator": "=",
+          "answerBoolean": true
+        }
+      ],
+      "item": [
+        {
+          "linkId": "kopi.navn",
+          "text": "Navn",
+          "type": "string",
+          "readOnly": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression",
+              "valueExpression": {
+                "language": "text/fhirpath",
+                "expression": "%row.descendants().where(linkId='medisiner.navn').answer.value"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "kopi.vis-dose",
+          "text": "Vis dose",
+          "type": "boolean",
+          "readOnly": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression",
+              "valueExpression": {
+                "language": "text/fhirpath",
+                "expression": "%row.descendants().where(linkId='medisiner.vis-dose').answer.value"
+              }
+            }
+          ]
+        },
+        {
+          "linkId": "kopi.dose",
+          "text": "Dose",
+          "type": "decimal",
+          "readOnly": true,
+          "extension": [
+            {
+              "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression",
+              "valueExpression": {
+                "language": "text/fhirpath",
+                "expression": "%row.descendants().where(linkId='medisiner.dose').answer.value"
+              }
+            }
+          ],
+          "enableWhen": [
+            {
+              "question": "kopi.vis-dose",
+              "operator": "=",
+              "answerBoolean": true
+            }
+          ]
+        },
+        {
+          "linkId": "kopi.detaljer",
+          "text": "Detaljer",
+          "type": "group",
+          "enableWhen": [
+            {
+              "question": "vis-detaljer",
+              "operator": "=",
+              "answerBoolean": true
+            }
+          ],
+          "item": [
+            {
+              "linkId": "kopi.detaljer.navn",
+              "text": "Navn i detaljer",
+              "type": "string",
+              "readOnly": true,
+              "extension": [
+                {
+                  "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression",
+                  "valueExpression": {
+                    "language": "text/fhirpath",
+                    "expression": "%row.descendants().where(linkId='medisiner.navn').answer.value"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

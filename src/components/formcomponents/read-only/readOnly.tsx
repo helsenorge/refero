@@ -22,7 +22,6 @@ type Props = {
   errors?: FieldError;
   textClass?: string;
   children?: React.ReactNode;
-  /** In a table the column header is the title, so the item's own title is left out. */
   renderContext?: RenderContext;
 };
 

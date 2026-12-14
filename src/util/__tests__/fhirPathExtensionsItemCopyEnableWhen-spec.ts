@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 
 import type { Questionnaire, QuestionnaireItem, QuestionnaireResponse, QuestionnaireResponseItem } from 'fhir/r4';
 
-import { withoutDisabledAnswers } from '../FhirPathExtensions';
-
 import { runCalculators } from '@/workers/helpers';
 
 const CQF = 'http://hl7.org/fhir/StructureDefinition/cqf-expression';
@@ -18,7 +16,6 @@ const repetitionContext = (expression: string): QuestionnaireItem['extension'] =
   },
 ];
 
-// Medisin (navn, type, dose) is copied to Kopi. Dose is shown when "vis-dose" is ticked; Styrke only for a mikstur.
 const questionnaire: Questionnaire = {
   resourceType: 'Questionnaire',
   status: 'draft',
@@ -81,34 +78,21 @@ const response = (visDose: boolean): QuestionnaireResponse => ({
   ],
 });
 
-/** Each copied occurrence as { linkId: value }, only for the questions that have an answer. */
-const copiedRows = (visDose: boolean): Record<string, string | undefined>[] => {
+const repeatedRows = (visDose: boolean): Record<string, string | undefined>[] => {
   const result = runCalculators({ questionnaire, questionnaireResponse: response(visDose) });
-  const items = result.itemCopies.find(c => c.linkId === 'kopi')?.items ?? [];
+  const items = result.repetitions.find(c => c.linkId === 'kopi')?.items ?? [];
   return items.map(occurrence =>
     Object.fromEntries((occurrence.item ?? []).filter(child => child.answer).map(child => [child.linkId, child.answer?.[0]?.valueString]))
   );
 };
 
-describe('copied questions turned off by enableWhen', () => {
+describe('repeated questions turned off by enableWhen', () => {
   it('get no answer when a question outside the copy turns them off', () => {
-    expect(copiedRows(false).map(row => row['kopi.dose'])).toEqual([undefined, undefined]);
-    expect(copiedRows(true).map(row => row['kopi.dose'])).toEqual(['2 tabletter', '5 ml']);
+    expect(repeatedRows(false).map(row => row['kopi.dose'])).toEqual([undefined, undefined]);
+    expect(repeatedRows(true).map(row => row['kopi.dose'])).toEqual(['2 tabletter', '5 ml']);
   });
 
   it('get no answer when a question in the same copy turns them off, row by row', () => {
-    expect(copiedRows(true).map(row => row['kopi.styrke'])).toEqual([undefined, 'Mikstur X']);
-  });
-
-  it('withoutDisabledAnswers keeps questions without enableWhen and removes only the answer', () => {
-    const qItems = questionnaire.item?.[2].item ?? [];
-    const children: QuestionnaireResponseItem[] = [
-      { linkId: 'kopi.navn', answer: [{ valueString: 'Paracet' }] },
-      { linkId: 'kopi.type', answer: [{ valueString: 'tablett' }] },
-      { linkId: 'kopi.styrke', text: 'Styrke', answer: [{ valueString: 'x' }] },
-      { linkId: 'kopi.dose', answer: [{ valueString: '2 tabletter' }] },
-    ];
-    const result = withoutDisabledAnswers(qItems, children, response(true));
-    expect(result).toEqual([children[0], children[1], { linkId: 'kopi.styrke', text: 'Styrke' }, children[3]]);
+    expect(repeatedRows(true).map(row => row['kopi.styrke'])).toEqual([undefined, 'Mikstur X']);
   });
 });

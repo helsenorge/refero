@@ -33,7 +33,6 @@ export const RenderResponseItems = memo(function RenderResponseItems({
   isNavigatorEnabled,
   headerTag,
 }: RenderResponseItemsProps): React.JSX.Element[] | null {
-  // The rows of a sorted table: the owner's occurrences in the table's order. Indexes stay the occurrence's own.
   const order = isTableRowOf(renderContext, item.linkId) ? renderContext.Order : undefined;
   const indexes = order ?? responseItems.map((_, index) => index);
   return indexes

@@ -5,10 +5,6 @@ import type { Questionnaire, QuestionnaireItem } from 'fhir/r4';
 
 import { getResources } from '../../../../../preview/resources/referoResources';
 
-// A boolean in a gtable: the column header is its title, so the checkbox shows no label text, but keeps its name for
-// screen readers with the row number. The text is hidden with CSS on the <label>, by its position in the design
-// system's markup; the last test pins that markup.
-
 const resources = getResources('');
 const gtable = {
   url: 'http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl',
@@ -44,7 +40,6 @@ describe('Boolean in a gtable', () => {
   it('has the label text as the last element of the label content wrapper, which the CSS hides by position', async () => {
     await render(questionnaire({}));
     const label = screen.getByRole('checkbox', { name: 'Bekreftet, rad 1' }).closest('label');
-    // <label><span><span>(the box, with the input)</span><span>(the text)</span></span></label>
     const contentWrapper = label?.firstElementChild;
     expect(contentWrapper?.tagName).toBe('SPAN');
     expect(contentWrapper?.lastElementChild?.tagName).toBe('SPAN');

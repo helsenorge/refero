@@ -1,4 +1,4 @@
-import type { Coding, Quantity, QuestionnaireItem, QuestionnaireResponseItemAnswer } from 'fhir/r4';
+import type { Coding, Quantity, QuestionnaireItem, QuestionnaireResponseItemAnswer, Reference } from 'fhir/r4';
 
 import itemType from '../constants/itemType';
 import { getQuestionnaireUnitExtensionValue } from './extension';
@@ -30,11 +30,12 @@ const ANSWER_KEYS_BY_ITEM_TYPE: Record<string, ReadonlyArray<keyof Questionnaire
 
 export function createQuantity(item: QuestionnaireItem, value?: number | string | undefined): Quantity {
   const unit = getQuestionnaireUnitExtensionValue(item);
+  const decimal = value || value === 0 ? getDecimalValue(item, Number(value)) : undefined;
   return {
-    unit: unit?.display || '',
-    system: unit?.system || '',
-    code: unit?.code || '',
-    ...(value !== undefined && value !== null && { value: value || value === 0 ? getDecimalValue(item, Number(value)) : undefined }),
+    ...(unit?.display && { unit: unit.display }),
+    ...(unit?.system && { system: unit.system }),
+    ...(unit?.code && { code: unit.code }),
+    ...(decimal !== undefined && { value: decimal }),
   };
 }
 
@@ -54,6 +55,13 @@ function isCoding(value: unknown): value is Coding {
 
 function isNumericQuantity(value: unknown): value is Quantity {
   return isObject(value) && typeof value.value === 'number' && Number.isFinite(value.value);
+}
+
+const REFERENCE_KEYS: ReadonlyArray<keyof Reference> = ['id', 'extension', 'reference', 'type', 'identifier', 'display'];
+
+function toReference(value: unknown): Reference | undefined {
+  if (!isObject(value) || (value.reference === undefined && value.display === undefined)) return undefined;
+  return Object.fromEntries(REFERENCE_KEYS.filter(key => value[key] !== undefined).map(key => [key, value[key]])) as Reference;
 }
 
 function matching(value: unknown, pattern: RegExp): string | undefined {
@@ -101,6 +109,12 @@ export function toSdcAnswer(item: QuestionnaireItem, value: unknown): Questionna
       return isCoding(value) ? { valueCoding: value } : undefined;
     case itemType.ATTATCHMENT:
       return isObject(value) ? { valueAttachment: value } : undefined;
+    case itemType.URL:
+      return typeof value === 'string' ? { valueUri: value } : undefined;
+    case itemType.REFERENCE: {
+      const reference = toReference(value);
+      return reference === undefined ? undefined : { valueReference: reference };
+    }
     default:
       return undefined;
   }

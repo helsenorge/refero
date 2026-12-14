@@ -1,6 +1,6 @@
 # Acceptance criteria: PDR-REFERO-001
 
-Godkjent av: Reuben Ringdal, 2026-11-25 (intervju)
+Godkjent av: Reuben Ringdal, 2026-11-25 (intervju); 2026-12-14 (K11, K17, K21)
 
 The criteria are the contract for the black box tests (ADR-SKILLS-008). Each criterion has status `test` or `manuell: <reason>`. If a
 criterion changes, it is written in the changelog at the bottom before the test changes.
@@ -112,9 +112,10 @@ Status: `test` Nivå: `grensesnitt`
 
 ## K11: No add or delete buttons
 
-- **Gitt** the form from K1,
-- **når** the form is shown,
-- **så** there is no button to add a `kopi` and no button to delete one.
+- **Gitt** the form from K1, and the medicine data with a repeating readOnly string question `alle-medisiner` with the extension
+  `%resource.descendants().where(linkId='medisin')` and SDC calc `%row.item.where(linkId='medisin.navn').answer.value`,
+- **når** each form is shown,
+- **så** there is no button to add a `kopi` or an `alle-medisiner`, and no button to delete one.
 
 Status: `test` Nivå: `brukerflate`
 
@@ -172,6 +173,21 @@ Status: `test` Nivå: `grensesnitt`
 - **når** the form is shown,
 - **så** the doses are shown in the order of their rows, "1 g" with Paracet and "400 mg" with Ibux, each once.
 
+One item with several answers:
+
+- **Gitt** K8, and a stored response where one `alle-medisiner` item holds both answers, "Paracet" with the nested `alle-medisiner.dose` "1
+  g" and "Ibux" with "400 mg",
+- **når** the form is shown,
+- **så** the answers are shown once, "Paracet, Ibux", followed by the doses in the order of the answers, "1 g" and "400 mg", each once.
+
+Editing:
+
+- **Gitt** a repeating readOnly string question `alle-medisiner` without the extension, with a nested string question `alle-medisiner.dose`
+  that is not readOnly and has no calc, and a stored response where one `alle-medisiner` item holds the answers "Paracet" and "Ibux", each
+  with its own `alle-medisiner.dose`, "1 g" and "400 mg",
+- **når** the person changes the dose shown with Ibux to "500 mg",
+- **så** the response has "1 g" under Paracet and "500 mg" under Ibux, and the form shows "1 g" and "500 mg", each in its own field.
+
 Status: `test` Nivå: `brukerflate`
 
 ## K18: A repeating question with a row source gets every answer of its row
@@ -206,6 +222,25 @@ Status: `test` Nivå: `grensesnitt`
 
 Status: `test` Nivå: `grensesnitt`
 
+## K21: A repetition context follows enableWhen
+
+- **Gitt** a boolean `vis-kopi` answered true; a repeating group `medisin` answered twice, "Paracet" with the decimal `medisin.antall` 1,
+  the boolean `medisin.vis-dose` true and the string `medisin.dose` "1 g", and "Ibux" with 2, false and "400 mg"; a repeating readOnly group
+  `kopi` with the extension with expression `%resource.descendants().where(linkId='medisin')`, enableWhen `vis-kopi` = true, and readOnly
+  children with SDC calc from the row (`%row.item.where(linkId='medisin.<name>').answer.value`): `kopi.navn`, `kopi.antall`,
+  `kopi.vis-dose`, and `kopi.dose` with enableWhen `kopi.vis-dose` = true; and outside `kopi` a readOnly decimal `sum` with SDC calc
+  `%resource.descendants().where(linkId='kopi.antall').answer.value.sum()`,
+- **når** the response is calculated,
+- **så** `kopi` has two occurrences, "Paracet" and "Ibux"; `kopi.dose` is "1 g" in the Paracet row and has no answer in the Ibux row; and
+  `sum` is 3.
+- **når** `vis-kopi` is then changed to false,
+- **så** `kopi` has one occurrence without values; a checkbox reads false, as everywhere in the form. `sum` has no answer: it reads no
+  hidden rows.
+- **når** `vis-kopi` is then changed to true again,
+- **så** `kopi` has the two rows again with their values from `medisin`, and `sum` is 3.
+
+Status: `test` Nivå: `grensesnitt`
+
 ## Changelog
 
 | Date       | Who            | Change                                                                                                                                                                                                                                                                     |
@@ -218,3 +253,6 @@ Status: `test` Nivå: `grensesnitt`
 | 2026-12-04 | Reuben Ringdal | K17: the nested items of a repeating question are shown with their own row                                                                                                                                                                                                 |
 | 2026-12-07 | Reuben Ringdal | K18: a repeating question with a row source gets every answer of its row, not only the first                                                                                                                                                                               |
 | 2026-12-09 | Reuben Ringdal | Decided with David Alexander Ranvig 2026-12-09: an SDC calc is only evaluated on an item that is itself readOnly or hidden (new K19), and a value that does not fit the item type gives no answer (new K20). K3, K4, K6, K8 and K12: the items with SDC calc are readOnly. |
+| 2026-12-14 | Reuben Ringdal | K11 widened to a repeating question; K17 got an editing case. Why: from the #823 review.                                                                                                                                                                                   |
+| 2026-12-14 | Reuben Ringdal | K21 added. Black-box tests for K7, K11, K13 and K20 tightened after the #823 review; criteria unchanged. K17 states that one item with several answers is shown in order also with the extension.                                                                          |
+| 2026-12-14 | Reuben Ringdal | K21: a checkbox in the kept occurrence reads false, as everywhere in the form.                                                                                                                                                                                             |

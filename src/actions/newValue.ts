@@ -1,7 +1,7 @@
 import { createAction, type PayloadAction } from '@reduxjs/toolkit';
 
 import type { AppDispatch, GlobalState } from '../reducers';
-import type { ItemCopy } from '../util/FhirPathExtensions';
+import type { Repetitions } from '../util/FhirPathExtensions';
 import type { Path } from '../util/refero-core';
 import type { Coding, QuestionnaireItem, Attachment, QuestionnaireResponseItem, Quantity, QuestionnaireResponseItemAnswer } from 'fhir/r4';
 
@@ -132,8 +132,7 @@ export function newBooleanValueAsync(itemPath: Array<Path>, value: boolean, item
 }
 export const newAnswerValueAction = createAction<AnswerValueItemPayload>(NEW_ANSWER_VALUE);
 export const newAnswerValuesAction = createAction<AnswerValuesItemPayload>(NEW_ANSWER_VALUES);
-/** Replaces all occurrences of each copied item under its parent with the occurrences the item copy produced. */
-export const replaceItemCopiesAction = createAction<ItemCopy[]>(REPLACE_ITEM_COPIES);
+export const replaceItemCopiesAction = createAction<Repetitions[]>(REPLACE_ITEM_COPIES);
 
 export const newCodingValueAction = createAction<CodingValueItemPayload>(NEW_VALUE);
 /*

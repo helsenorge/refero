@@ -56,13 +56,13 @@ describe('SDC calculatedExpression is only evaluated on a readOnly or hidden ite
   });
 });
 
-describe('SDC calculatedExpression in a row source', () => {
+describe('SDC calculatedExpression in a repetition context', () => {
   const medisin = (navn: string): QuestionnaireResponseItem => ({
     linkId: 'medisin',
     item: [{ linkId: 'medisin.navn', answer: [{ valueString: navn }] }],
   });
 
-  function copiedNames(child: Partial<QuestionnaireItem>): unknown[] {
+  function repeatedNames(child: Partial<QuestionnaireItem>): unknown[] {
     const questionnaire: Questionnaire = {
       resourceType: 'Questionnaire',
       status: 'draft',
@@ -96,23 +96,23 @@ describe('SDC calculatedExpression in a row source', () => {
       status: 'in-progress',
       item: [medisin('Paracet'), medisin('Ibux'), { linkId: 'kopi', item: [{ linkId: 'kopi.navn' }] }],
     };
-    const copy = runCalculators({ questionnaire, questionnaireResponse }).itemCopies.find(c => c.linkId === 'kopi');
+    const copy = runCalculators({ questionnaire, questionnaireResponse }).repetitions.find(c => c.linkId === 'kopi');
     return (copy?.items ?? []).map(occurrence => occurrence.item?.find(i => i.linkId === 'kopi.navn')?.answer);
   }
 
   it('calculates a readOnly item in each row', () => {
-    expect(copiedNames({ readOnly: true })).toEqual([[{ valueString: 'Paracet' }], [{ valueString: 'Ibux' }]]);
+    expect(repeatedNames({ readOnly: true })).toEqual([[{ valueString: 'Paracet' }], [{ valueString: 'Ibux' }]]);
   });
 
   it('calculates a hidden item in each row', () => {
-    expect(copiedNames({ extension: [hidden, sdc("%row.item.where(linkId='medisin.navn').answer.value")] })).toEqual([
+    expect(repeatedNames({ extension: [hidden, sdc("%row.item.where(linkId='medisin.navn').answer.value")] })).toEqual([
       [{ valueString: 'Paracet' }],
       [{ valueString: 'Ibux' }],
     ]);
   });
 
   it('does not calculate an item in a row that is neither readOnly nor hidden', () => {
-    expect(copiedNames({})).toEqual([undefined, undefined]);
+    expect(repeatedNames({})).toEqual([undefined, undefined]);
   });
 
   it('uses the SDC calculatedExpression of a row item that also has a cqf-expression, so each row gets its own answer', () => {
@@ -121,7 +121,7 @@ describe('SDC calculatedExpression in a row source', () => {
       valueString: "QuestionnaireResponse.descendants().where(linkId='medisin.navn').answer.value",
     };
     expect(
-      copiedNames({ readOnly: true, extension: [sdc("%row.item.where(linkId='medisin.navn').answer.value"), copyOfAllNames] })
+      repeatedNames({ readOnly: true, extension: [sdc("%row.item.where(linkId='medisin.navn').answer.value"), copyOfAllNames] })
     ).toEqual([[{ valueString: 'Paracet' }], [{ valueString: 'Ibux' }]]);
   });
 });

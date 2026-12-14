@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useContext, useEffect, useRef } from 'react';
 
 import { type FieldError, type FieldValues, type RegisterOptions, useFormContext } from 'react-hook-form';
 
 import type { Resources } from '@/util/resources';
 import type { QuestionnaireItem } from 'fhir/r4';
 
+import { PluginRenderContext } from '@/components/formcomponents/plugin/PluginRenderContext';
 import { getErrorMessage, required, minValue, maxValue } from '@/components/validation/rules';
 import { shouldValidate } from '@/components/validation/utils';
 
@@ -99,6 +100,8 @@ export const usePluginValidation = ({
   rules,
 }: UsePluginValidationOptions): UsePluginValidationResult => {
   const { register, unregister, setValue, formState, getFieldState } = useFormContext<FieldValues>();
+  const renderContext = useContext(PluginRenderContext);
+  const validate = shouldValidate(item, pdf, renderContext);
   const fieldState = getFieldState(idWithLinkIdAndItemIndex, formState);
   const { error } = fieldState;
 
@@ -111,7 +114,7 @@ export const usePluginValidation = ({
 
   // Register field with react-hook-form
   useEffect(() => {
-    if (!shouldValidate(item, pdf)) return;
+    if (!validate) return;
 
     const baseRules: RegisterOptions<FieldValues, string> = {
       required: required({ item, resources }),
@@ -127,17 +130,17 @@ export const usePluginValidation = ({
     return (): void => {
       unregister(idWithLinkIdAndItemIndex);
     };
-  }, [idWithLinkIdAndItemIndex, item, pdf, register, unregister, resources, rules]);
+  }, [idWithLinkIdAndItemIndex, item, validate, register, unregister, resources, rules]);
 
   // Sync value into form state. Only trigger validation when the value actually changed
   // (user interaction) after a submit — never on mount/re-render of an untouched field.
   useEffect(() => {
-    if (shouldValidate(item, pdf)) {
+    if (validate) {
       const valueChanged = previousValueRef.current !== value;
       previousValueRef.current = value;
       setValue(idWithLinkIdAndItemIndex, value, { shouldValidate: valueChanged && formState.isSubmitted });
     }
-  }, [value, idWithLinkIdAndItemIndex, item, pdf, setValue, formState.isSubmitted]);
+  }, [value, idWithLinkIdAndItemIndex, validate, setValue, formState.isSubmitted]);
 
   // Ref callback — forwards the plugin's DOM element to react-hook-form's ref
   // so the validation summary can focus it when clicked

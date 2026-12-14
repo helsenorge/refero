@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Coding, Questionnaire, QuestionnaireItem, QuestionnaireResponse, QuestionnaireResponseItemAnswer } from 'fhir/r4';
+import type {
+  Attachment,
+  Coding,
+  Quantity,
+  Questionnaire,
+  QuestionnaireItem,
+  QuestionnaireResponse,
+  QuestionnaireResponseItemAnswer,
+  Reference,
+} from 'fhir/r4';
 
 import { runCalculators } from '@/workers/helpers';
 
@@ -9,8 +18,14 @@ const SDF = 'http://ehelse.no/fhir/StructureDefinition/sdf-calculatedExpression'
 const LAV: Coding = { system: 'urn:test', code: 'lav', display: 'Lav' };
 const TEKST = "%resource.descendants().where(linkId='tekst').answer.value";
 const VALG = "%resource.descendants().where(linkId='kilde-valg').answer.value";
+const REFERANSE = "%resource.descendants().where(linkId='kilde-ref').answer.value";
+const PASIENT: Reference = { reference: 'Patient/1', display: 'Ola' };
+const KVANTUM = "%resource.descendants().where(linkId='kilde-vekt').answer.value";
+const VEKT: Quantity = { value: 70, unit: 'kg', system: 'http://unitsofmeasure.org', code: 'kg' };
+const VEDLEGG = "%resource.descendants().where(linkId='kilde-fil').answer.value";
+const FIL: Attachment = { contentType: 'application/pdf', title: 'brev.pdf', url: 'Binary/1' };
 
-type Target = Pick<QuestionnaireItem, 'type' | 'repeats'>;
+type Target = Pick<QuestionnaireItem, 'type' | 'repeats' | 'extension'>;
 
 const sdc = (expression: string): NonNullable<QuestionnaireItem['extension']>[number] => ({
   url: SDC,
@@ -27,7 +42,10 @@ function calculate(
     item: [
       { linkId: 'tekst', text: 'Tekst', type: 'string' },
       { linkId: 'kilde-valg', text: 'Valg', type: 'choice' },
-      { linkId: 'mal', text: 'Mål', readOnly: true, extension: [extension], ...target },
+      { linkId: 'kilde-ref', text: 'Referanse', type: 'reference' },
+      { linkId: 'kilde-vekt', text: 'Vekt', type: 'quantity' },
+      { linkId: 'kilde-fil', text: 'Fil', type: 'attachment' },
+      { linkId: 'mal', text: 'Mål', readOnly: true, ...target, extension: [...(target.extension ?? []), extension] },
     ],
   };
   const questionnaireResponse: QuestionnaireResponse = {
@@ -36,6 +54,9 @@ function calculate(
     item: [
       { linkId: 'tekst', answer: [{ valueString: 'abc' }] },
       { linkId: 'kilde-valg', answer: [{ valueCoding: LAV }] },
+      { linkId: 'kilde-ref', answer: [{ valueReference: PASIENT }] },
+      { linkId: 'kilde-vekt', answer: [{ valueQuantity: VEKT }] },
+      { linkId: 'kilde-fil', answer: [{ valueAttachment: FIL }] },
       { linkId: 'mal' },
     ],
   };
@@ -62,6 +83,15 @@ describe('An SDC calculated value that does not fit the item type gives no answe
     ['choice from text', { type: 'choice' }, TEKST],
     ['open-choice from a number', { type: 'open-choice' }, '5'],
     ['integer from a response item that holds text', { type: 'integer' }, "%resource.descendants().where(linkId='tekst')"],
+    ['url from a number', { type: 'url' }, '5'],
+    ['attachment from text', { type: 'attachment' }, TEKST],
+    ['url from a Reference', { type: 'url' }, REFERANSE],
+    ['reference from text', { type: 'reference' }, TEKST],
+    [
+      'reference from an object without reference or display',
+      { type: 'reference' },
+      "%resource.descendants().where(linkId='kilde-ref').answer",
+    ],
   ])('%s', (_name, target, expression) => {
     expect(sdcValue(target, expression)).toBeNull();
   });
@@ -71,7 +101,7 @@ describe('An SDC calculated value that does not fit the item type gives no answe
     ['integer from a numeric text', { type: 'integer' }, "'4'", [{ valueInteger: 4 }]],
     ['decimal 0 is a value', { type: 'decimal' }, '0', [{ valueDecimal: 0 }]],
     ['decimal from a number', { type: 'decimal' }, '2.5', [{ valueDecimal: 2.5 }]],
-    ['quantity from a number', { type: 'quantity' }, '3', [{ valueQuantity: { unit: '', system: '', code: '', value: 3 } }]],
+    ['quantity from a number', { type: 'quantity' }, '3', [{ valueQuantity: { value: 3 } }]],
     ['boolean false', { type: 'boolean' }, 'false', [{ valueBoolean: false }]],
     ['date', { type: 'date' }, "'2020-01-02'", [{ valueDate: '2020-01-02' }]],
     ['date from a FHIRPath date', { type: 'date' }, "'2020-01-02'.toDate()", [{ valueDate: '2020-01-02' }]],
@@ -88,6 +118,11 @@ describe('An SDC calculated value that does not fit the item type gives no answe
       "%resource.descendants().where(linkId='tekst')",
       [{ valueString: 'abc' }],
     ],
+    ['url from text', { type: 'url' }, "'https://helsenorge.no'", [{ valueUri: 'https://helsenorge.no' }]],
+    ['quantity from a Quantity', { type: 'quantity' }, KVANTUM, [{ valueQuantity: VEKT }]],
+    ['attachment from an Attachment', { type: 'attachment' }, VEDLEGG, [{ valueAttachment: FIL }]],
+    ['reference from a Reference', { type: 'reference' }, REFERANSE, [{ valueReference: PASIENT }]],
+    ['reference from a Coding keeps only the Reference fields', { type: 'reference' }, VALG, [{ valueReference: { display: 'Lav' } }]],
   ])('%s converts', (_name, target, expression, expected) => {
     expect(sdcValue(target, expression)).toEqual(expected);
   });
@@ -124,6 +159,37 @@ describe('An SDC calculated value that does not fit the item type gives no answe
     const { answerPad } = runCalculators({ questionnaire, questionnaireResponse });
     expect(answerPad.tall).toBeNull();
     expect(answerPad.antall).toEqual([{ valueInteger: 0 }]);
+  });
+});
+
+describe('A calculated or copied quantity without a unit', () => {
+  const CQF = 'http://hl7.org/fhir/StructureDefinition/cqf-expression';
+  const unit = (valueCoding: Coding): NonNullable<QuestionnaireItem['extension']>[number] => ({
+    url: 'http://hl7.org/fhir/StructureDefinition/questionnaire-unit',
+    valueCoding,
+  });
+  const quantityKeys = (answers: QuestionnaireResponseItemAnswer[] | null): string[] => Object.keys(answers?.[0]?.valueQuantity ?? {});
+
+  it.each<[string, NonNullable<QuestionnaireItem['extension']>[number]]>([
+    ['SDC calculatedExpression', sdc('3')],
+    ['sdf-calculatedExpression', { url: SDF, valueString: '3' }],
+    ['cqf-expression', { url: CQF, valueString: '3' }],
+  ])('gets no unit, system or code from %s', (_name, extension) => {
+    expect(quantityKeys(calculate({ type: 'quantity' }, extension))).toEqual(['value']);
+  });
+
+  it.each<[string, NonNullable<QuestionnaireItem['extension']>[number]]>([
+    ['SDC calculatedExpression', sdc("''")],
+    ['sdf-calculatedExpression', { url: SDF, valueString: "''" }],
+    ['cqf-expression', { url: CQF, valueString: "''" }],
+  ])('gives no answer for an empty text from %s', (_name, extension) => {
+    expect(calculate({ type: 'quantity' }, extension) ?? []).toEqual([]);
+  });
+
+  it('gets only unit from a unit with only display', () => {
+    const answers = calculate({ type: 'quantity', extension: [unit({ display: 'kg' })] }, sdc('3'));
+
+    expect(answers?.[0]?.valueQuantity).toStrictEqual({ unit: 'kg', value: 3 });
   });
 });
 

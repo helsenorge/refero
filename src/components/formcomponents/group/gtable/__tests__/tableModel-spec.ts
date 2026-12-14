@@ -86,6 +86,25 @@ describe('sorting on raw values', () => {
     expect(getSortedOrder(getSortValues(occurrences, 'tabell.verdi'))).toEqual([1, 0, 2]);
   });
 
+  it('sorts dateTimes and times as such', () => {
+    const dateTimes = [
+      row([{ valueDateTime: '2026-01-02T10:00:00+01:00' }]),
+      row([{ valueDateTime: '2025-06-01T08:00:00+01:00' }]),
+      row([{ valueDateTime: '2026-01-02T09:00:00+01:00' }]),
+    ];
+    const times = [row([{ valueTime: '9:30' }]), row([{ valueTime: '10:15:00' }]), row([{ valueTime: '08:00:00' }])];
+
+    expect(getSortedOrder(getSortValues(dateTimes, 'tabell.verdi'))).toEqual([1, 2, 0]);
+    expect(getSortedOrder(getSortValues(times, 'tabell.verdi'))).toEqual([2, 0, 1]);
+  });
+
+  it('sorts false before true, and an item without a value last', () => {
+    const occurrences = [row([{ valueBoolean: true }]), row([]), row([{ valueBoolean: false }])];
+
+    expect(getSortValues(occurrences, 'tabell.verdi')).toEqual(['1', '', '0']);
+    expect(getSortedOrder(getSortValues(occurrences, 'tabell.verdi'))).toEqual([2, 0, 1]);
+  });
+
   it('sorts a choice on its display text, and puts empty values last', () => {
     const occurrences = [
       row([{ valueCoding: { code: 'b', display: 'Nei' } }]),

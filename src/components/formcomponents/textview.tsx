@@ -16,7 +16,6 @@ interface Props {
   value?: string | number;
   textClass?: string;
   children?: ReactNode;
-  /** Leave out the title, for example in a table where the column header is the title. */
   hideTitle?: boolean;
 }
 
