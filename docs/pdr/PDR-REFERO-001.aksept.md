@@ -234,7 +234,8 @@ Status: `test` Nivå: `grensesnitt`
 - **så** `kopi` has two occurrences, "Paracet" and "Ibux"; `kopi.dose` is "1 g" in the Paracet row and has no answer in the Ibux row; and
   `sum` is 3.
 - **når** `vis-kopi` is then changed to false,
-- **så** `kopi` has one occurrence without answers, and `sum` has no answer: it reads no hidden rows.
+- **så** `kopi` has one occurrence without values; a checkbox reads false, as everywhere in the form. `sum` has no answer: it reads no
+  hidden rows.
 - **når** `vis-kopi` is then changed to true again,
 - **så** `kopi` has the two rows again with their values from `medisin`, and `sum` is 3.
 
@@ -254,3 +255,4 @@ Status: `test` Nivå: `grensesnitt`
 | 2026-12-09 | Reuben Ringdal | Decided with David Alexander Ranvig 2026-12-09: an SDC calc is only evaluated on an item that is itself readOnly or hidden (new K19), and a value that does not fit the item type gives no answer (new K20). K3, K4, K6, K8 and K12: the items with SDC calc are readOnly. |
 | 2026-12-14 | Reuben Ringdal | K11 widened to a repeating question; K17 got an editing case. Why: from the #823 review.                                                                                                                                                                                   |
 | 2026-12-14 | Reuben Ringdal | K21 added. Black-box tests for K7, K11, K13 and K20 tightened after the #823 review; criteria unchanged. K17 states that one item with several answers is shown in order also with the extension.                                                                          |
+| 2026-12-14 | Reuben Ringdal | K21: a checkbox in the kept occurrence reads false, as everywhere in the form.                                                                                                                                                                                             |
