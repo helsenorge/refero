@@ -82,6 +82,8 @@ Decisions (Reuben Ringdal, 2026-11-25, with later changes dated):
   item the answer is the person's (K19). A value that does not fit the item type gives no answer, never a substitute such as 0 or false;
   `sdf-calculatedExpression` and `cqf-expression` keep their conversion (K20). Decided by Reuben Ringdal with David Alexander Ranvig,
   2026-12-09. This replaces "questions with a `calculatedExpression` should be `readOnly` (SDC); refero does not force it".
+- A repetition context follows enableWhen like any other item; rows come back from the source when it is turned on again (K21, Reuben
+  Ringdal, 2026-12-14).
 
 ## Concept budget
 
