@@ -31,10 +31,11 @@ The rules are defined in [docs/extensions](docs/extensions/README.md). Behaviour
   have it, as when the person fills in the quantity, so a unit with only a display gives only `unit`. Without a unit and a number, such as
   for empty text, there is no answer instead of an empty `valueQuantity`.
 - Fix: a repetition context follows `enableWhen` like any other item. When its own condition turns it off, it keeps one occurrence (or
-  `minOccurs`) with no answers, and its rows come back from the source when the condition turns it on again. In each row, a question or
-  group at any depth that its condition turns off loses its answers. Before, the calculation wrote the rows and answers back after the reset
-  had removed them, so the hidden values were submitted. A calculation outside the repetition context, such as a sum over its rows, does not
-  read what is cleared. See [enableWhen in repetitions](docs/extensions/enableWhen-in-repetitions.md).
+  `minOccurs`) without values (a checkbox reads false, as everywhere in the form), and its rows come back from the source when the condition
+  turns it on again. In each row, a question or group at any depth that its condition turns off loses its answers. Before, the calculation
+  wrote the rows and answers back after the reset had removed them, so the hidden values were submitted. A calculation outside the
+  repetition context, such as a sum over its rows, does not read what is cleared. See
+  [enableWhen in repetitions](docs/extensions/enableWhen-in-repetitions.md).
 - Fix: a `url` or `reference` answer is removed when `enableWhen` turns its item off, like answers of other types. Before, it stayed and was
   submitted.
 - The peer dependency on `dompurify` is a range, `^3.4.17`, instead of an exact version. An app can then keep the 3.4 version it has, and

@@ -6,26 +6,16 @@ import { compareMixed } from './sorting';
 
 import ItemType from '@/constants/itemType';
 import { isHiddenItem } from '@/util';
+import { getDescendantLinkIds } from '@/util/descendantLinkIds';
 import { isEnableWhenEnabled } from '@/util/isEnableWhenEnabled';
 import { createPathForItem, getResponseItemsWithLinkId, type Path } from '@/util/refero-core';
-
-function descendantLinkIds(item: QuestionnaireItem): Set<string> {
-  const ids = new Set<string>();
-  (function walk(items?: QuestionnaireItem[]): void {
-    for (const child of items ?? []) {
-      ids.add(child.linkId);
-      walk(child.item);
-    }
-  })(item.item);
-  return ids;
-}
 
 export function getVisibleColumns(
   group: QuestionnaireItem,
   firstOccurrencePath: Path[],
   responseItems: QuestionnaireResponseItem[] | undefined
 ): string[] {
-  const inGroup = descendantLinkIds(group);
+  const inGroup = getDescendantLinkIds(group);
   return (group.item ?? [])
     .filter(question => question.type !== ItemType.DISPLAY && !isHiddenItem(question))
     .filter(question => {

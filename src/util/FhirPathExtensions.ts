@@ -12,6 +12,7 @@ import type {
 } from 'fhir/r4';
 
 import itemType from '../constants/itemType';
+import { getDescendantLinkIds } from './descendantLinkIds';
 import {
   ALL_DEPENDENCIES,
   analyzeExpression,
@@ -108,10 +109,6 @@ function emptyResponseItem(qItem: QuestionnaireItem): QuestionnaireResponseItem 
   return qItem.type === itemType.GROUP ? { ...responseItem, item: children } : { ...responseItem, answer: [{ item: children }] };
 }
 
-function descendantLinkIds(qItems: QuestionnaireItem[] | undefined): string[] {
-  return (qItems ?? []).flatMap(qItem => [qItem.linkId, ...descendantLinkIds(qItem.item)]);
-}
-
 function hasCondition(qItems: QuestionnaireItem[] | undefined): boolean {
   return (qItems ?? []).some(qItem => !!qItem.enableWhen?.length || hasCondition(qItem.item));
 }
@@ -174,8 +171,9 @@ function clearDisabledDescendants(qItem: QuestionnaireItem, scopes: Questionnair
   for (const list of childLists(responseItem)) {
     for (const qChild of qItem.item ?? []) {
       const occurrences = list.filter(child => child.linkId === qChild.linkId);
+      const firstEnabled = occurrences.length > 0 && isEnabledInRow(qChild, [...scopes, occurrences[0]], outside);
       occurrences.forEach((occurrence, index) => {
-        if (isEnabledInRow(qChild, [...scopes, occurrence], outside)) {
+        if (firstEnabled && (index === 0 || isEnabledInRow(qChild, [...scopes, occurrence], outside))) {
           clearDisabledDescendants(qChild, [...scopes, occurrence], outside);
           return;
         }
@@ -186,17 +184,21 @@ function clearDisabledDescendants(qItem: QuestionnaireItem, scopes: Questionnair
   }
 }
 
+interface SettleContext {
+  questionnaire: Questionnaire;
+  responseItems: QuestionnaireResponseItem[];
+  parentPath: Path[];
+  conditionInRows: boolean;
+}
+
 function settleEnableWhen(
-  questionnaire: Questionnaire,
   qItem: QuestionnaireItem,
   occurrences: QuestionnaireResponseItem[],
-  parentPath: Path[],
-  responseItems: QuestionnaireResponseItem[],
-  conditionInRows: boolean
+  { questionnaire, responseItems, parentPath, conditionInRows }: SettleContext
 ): QuestionnaireResponseItem[] {
   if (occurrences.length === 0) return occurrences;
   const pathOf = (index: number): Path[] => [...parentPath, { linkId: qItem.linkId, index }];
-  const enabledForAll = conditionInRows ? undefined : isEnabledWithParents(questionnaire, pathOf(0), responseItems);
+  const firstEnabled = isEnabledWithParents(questionnaire, pathOf(0), responseItems);
   const outsideResults = new Map<string | undefined, Map<QuestionnaireItemEnableWhen, boolean>>();
   const outside: OutsideCondition = (condition, enableBehavior) => {
     let results = outsideResults.get(enableBehavior);
@@ -210,8 +212,10 @@ function settleEnableWhen(
     results.set(condition, enabled);
     return enabled;
   };
+  const enabledAt = (index: number): boolean =>
+    firstEnabled && (index === 0 || !conditionInRows || isEnabledWithParents(questionnaire, pathOf(index), responseItems));
   return occurrences.filter((occurrence, index) => {
-    if (enabledForAll ?? isEnabledWithParents(questionnaire, pathOf(index), responseItems)) {
+    if (enabledAt(index)) {
       clearDisabledDescendants(qItem, [occurrence], outside);
       return true;
     }
@@ -359,8 +363,10 @@ export class FhirPathExtensions {
           this.settledTargets.add(qItem.linkId);
           holdsTarget = true;
         }
-        const inRows = new Set(descendantLinkIds(qItem.item));
-        if (qItem.enableWhen?.some(condition => inRows.has(condition.question))) this.targetsConditionedInRows.add(qItem.linkId);
+        if (qItem.enableWhen?.length) {
+          const inRows = getDescendantLinkIds(qItem);
+          if (qItem.enableWhen.some(condition => inRows.has(condition.question))) this.targetsConditionedInRows.add(qItem.linkId);
+        }
         continue;
       }
       if (this.findTargetsToSettle(qItem.item ?? [], conditioned)) {
@@ -532,8 +538,12 @@ export class FhirPathExtensions {
         for (const qItem of qItems) {
           const occurrences = list.filter(qrItem => qrItem.linkId === qItem.linkId);
           if (this.settledTargets.has(qItem.linkId)) {
-            const conditionInRows = this.targetsConditionedInRows.has(qItem.linkId);
-            const kept = settleEnableWhen(this.questionnaire, qItem, occurrences, parentPath, responseItems, conditionInRows);
+            const kept = settleEnableWhen(qItem, occurrences, {
+              questionnaire: this.questionnaire,
+              responseItems,
+              parentPath,
+              conditionInRows: this.targetsConditionedInRows.has(qItem.linkId),
+            });
             occurrences.filter(occurrence => !kept.includes(occurrence)).forEach(dropped => list.splice(list.indexOf(dropped), 1));
             continue;
           }
