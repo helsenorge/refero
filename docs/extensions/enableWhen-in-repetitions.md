@@ -49,12 +49,16 @@ written to the response, so the next calculation cannot bring back answers the f
 1. **Direct children:** each direct child that got an answer is checked in questionnaire order. A condition reads the answers of its
    `question` in the occurrence being built; if there is none there, the answers in the whole response from before the calculation. A child
    that is not enabled loses its answers, and a later child's condition sees them as removed.
-2. **The repetition context itself:** each occurrence is checked with its own condition and the conditions of the items above it. When it is
-   not enabled, every occurrence has its answers reset as in step 5 of the form's rule, and only the first `questionnaire-minOccurs`
-   occurrences (at least one) are kept.
-3. **Deeper items:** in an occurrence that is enabled, every question or group below it that has a condition is checked for its own place in
-   that occurrence, with the form's rule. One that is not enabled has its answers, and the answers of everything below it, reset; its
-   repetitions above `questionnaire-minOccurs` (at least one) are deleted.
+2. **The repetition context itself:** its own condition and the conditions of the items above it are checked once under each parent, for the
+   first occurrence. When it is not enabled, every occurrence has its answers reset as in step 5 of the form's rule, and only the first
+   `questionnaire-minOccurs` occurrences (at least one) are kept.
+3. **Deeper items:** in an occurrence that is enabled, every question or group below it that has a condition is checked in questionnaire
+   order. A condition reads its `question` in the nearest enclosing occurrence that has it, up to the occurrence of the repetition context;
+   a question outside the occurrence is checked with the form's rule, once per repetition context. One that is not enabled has its answers,
+   and the answers of everything below it, reset; its repetitions above `questionnaire-minOccurs` (at least one) are deleted.
+
+This happens before the other calculated items are calculated again, so a calculation outside the repetition context, such as a sum over its
+rows, does not read what the rule cleared.
 
 A repetition context that is turned on again is built again from its source, so its rows come back with their values. This is intended: the
 rows are calculated, not answered by the person. An ordinary item that is turned on again stays empty until the person answers it.
@@ -85,7 +89,8 @@ Not applicable.
 
 - [Repetition contexts](sdf-item-repetition-context.md) apply the rule inside a repetition context when they build an occurrence.
 - [gtable](itemControl-gtable.md) decides its columns with the form's rule.
-- [Calculated answers](calculated-answers.md) skip items that are not enabled, outside repetition contexts.
+- [Calculated answers](calculated-answers.md) skip items that are not enabled, outside repetition contexts, and read the repetition contexts
+  after this rule is applied.
 
 ## Changes from earlier versions
 

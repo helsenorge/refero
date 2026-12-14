@@ -4,6 +4,7 @@ import type {
   QuestionnaireResponse,
   QuestionnaireResponseItemAnswer,
   QuestionnaireResponseItem,
+  QuestionnaireItemEnableWhen,
   Extension,
   Coding,
   Quantity,
@@ -55,6 +56,7 @@ import { getDecimalValue } from '.';
 import { Extensions } from '@/constants/extensions';
 import { OPEN_CHOICE_ID } from '@/constants/index';
 import itemControlConstants from '@/constants/itemcontrol';
+import { QuestionnaireItemEnableBehaviorCodes } from '@/types/fhirEnums';
 
 function answersTheItemHolds(qItem: QuestionnaireItem, answers: QuestionnaireResponseItemAnswer[]): QuestionnaireResponseItemAnswer[] {
   const isCheckbox = getItemControlExtensionValue(qItem)?.some(coding => coding.code === itemControlConstants.CHECKBOX) ?? false;
@@ -131,6 +133,10 @@ export function withoutDisabledAnswers(
   return result;
 }
 
+function hasCondition(qItems: QuestionnaireItem[] | undefined): boolean {
+  return (qItems ?? []).some(qItem => !!qItem.enableWhen?.length || hasCondition(qItem.item));
+}
+
 function occurrencesKeptWhenDisabled(qItem: QuestionnaireItem): number {
   return Math.max(getMinOccursExtensionValue(qItem) ?? 0, 1);
 }
@@ -155,19 +161,43 @@ function clearAnswers(qItem: QuestionnaireItem, responseItem: QuestionnaireRespo
   else delete responseItem.answer;
 }
 
-function clearDisabledDescendants(
-  qItem: QuestionnaireItem,
-  responseItem: QuestionnaireResponseItem,
-  path: Path[],
-  responseItems: QuestionnaireResponseItem[]
-): void {
+type OutsideCondition = (condition: QuestionnaireItemEnableWhen, enableBehavior: string | undefined) => boolean;
+
+function conditionsHold(matches: boolean[], enableBehavior: string | undefined): boolean {
+  return enableBehavior === QuestionnaireItemEnableBehaviorCodes.ALL ? matches.every(Boolean) : matches.some(Boolean);
+}
+
+function findInScopes(linkId: string, scopes: QuestionnaireResponseItem[]): QuestionnaireResponseItem[] | undefined {
+  for (let i = scopes.length - 1; i >= 0; i--) {
+    if (scopes[i].linkId === linkId) return [scopes[i]];
+    const found = getResponseItemsWithLinkId(linkId, getChildResponseItems(scopes[i]));
+    if (found.length > 0) return found;
+  }
+  return undefined;
+}
+
+function isEnabledInRow(qItem: QuestionnaireItem, scopes: QuestionnaireResponseItem[], outside: OutsideCondition): boolean {
+  if (!qItem.enableWhen?.length) return true;
+  const matches = qItem.enableWhen.map(condition => {
+    const found = findInScopes(condition.question, scopes);
+    return found
+      ? conditionsHold(
+          found.map(item => enableWhenMatchesAnswer(condition, item.answer)),
+          qItem.enableBehavior
+        )
+      : outside(condition, qItem.enableBehavior);
+  });
+  return conditionsHold(matches, qItem.enableBehavior);
+}
+
+function clearDisabledDescendants(qItem: QuestionnaireItem, scopes: QuestionnaireResponseItem[], outside: OutsideCondition): void {
+  const responseItem = scopes[scopes.length - 1];
   for (const list of childLists(responseItem)) {
     for (const qChild of qItem.item ?? []) {
       const occurrences = list.filter(child => child.linkId === qChild.linkId);
       occurrences.forEach((occurrence, index) => {
-        const childPath: Path[] = [...path, { linkId: qChild.linkId, ...(qChild.repeats && { index }) }];
-        if (!qChild.enableWhen?.length || isEnableWhenEnabled(qChild.enableWhen, qChild.enableBehavior, childPath, responseItems)) {
-          clearDisabledDescendants(qChild, occurrence, childPath, responseItems);
+        if (isEnabledInRow(qChild, scopes, outside)) {
+          clearDisabledDescendants(qChild, [...scopes, occurrence], outside);
           return;
         }
         clearAnswers(qChild, occurrence);
@@ -184,15 +214,21 @@ function settleEnableWhen(
   parentPath: Path[],
   responseItems: QuestionnaireResponseItem[]
 ): QuestionnaireResponseItem[] {
-  return occurrences.filter((occurrence, index) => {
-    const path: Path[] = [...parentPath, { linkId: qItem.linkId, index }];
-    if (isEnabledWithParents(questionnaire, path, responseItems)) {
-      clearDisabledDescendants(qItem, occurrence, path, responseItems);
-      return true;
+  if (occurrences.length === 0) return occurrences;
+  const path: Path[] = [...parentPath, { linkId: qItem.linkId, index: 0 }];
+  if (!isEnabledWithParents(questionnaire, path, responseItems)) {
+    occurrences.forEach(occurrence => clearAnswers(qItem, occurrence));
+    return occurrences.slice(0, occurrencesKeptWhenDisabled(qItem));
+  }
+  const outsideResults = new Map<QuestionnaireItemEnableWhen, boolean>();
+  const outside: OutsideCondition = (condition, enableBehavior) => {
+    if (!outsideResults.has(condition)) {
+      outsideResults.set(condition, isEnableWhenEnabled([condition], enableBehavior, path, responseItems));
     }
-    clearAnswers(qItem, occurrence);
-    return index < occurrencesKeptWhenDisabled(qItem);
-  });
+    return outsideResults.get(condition)!;
+  };
+  occurrences.forEach(occurrence => clearDisabledDescendants(qItem, [occurrence], outside));
+  return occurrences;
 }
 
 export function getChildResponseItems(responseItem: QuestionnaireResponseItem): QuestionnaireResponseItem[] {
@@ -300,6 +336,8 @@ export class FhirPathExtensions {
   private options: ResolvedFhirPathCalculationOptions;
   private fhirScoreCache: Map<string, QuestionnaireItem> = new Map<string, QuestionnaireItem>();
   private repetitionTargets: Set<string> = new Set<string>();
+  private settledTargets: Set<string> = new Set<string>();
+  private holdsSettledTarget: Set<string> = new Set<string>();
   /**
    * Recent results per linkId, with the expression and the signature of the response parts they were computed
    * from. A result is reused when the signature matches; see expressionDependencies.
@@ -319,6 +357,26 @@ export class FhirPathExtensions {
 
   private initializeCaches(questionnaire: Questionnaire): void {
     this.traverseQuestionnaire(questionnaire);
+    this.findTargetsToSettle(questionnaire.item ?? [], false);
+  }
+
+  private findTargetsToSettle(qItems: QuestionnaireItem[], conditionAbove: boolean): boolean {
+    let holdsTarget = false;
+    for (const qItem of qItems) {
+      const conditioned = conditionAbove || !!qItem.enableWhen?.length;
+      if (this.repetitionTargets.has(qItem.linkId)) {
+        if (conditioned || hasCondition(qItem.item)) {
+          this.settledTargets.add(qItem.linkId);
+          holdsTarget = true;
+        }
+        continue;
+      }
+      if (this.findTargetsToSettle(qItem.item ?? [], conditioned)) {
+        this.holdsSettledTarget.add(qItem.linkId);
+        holdsTarget = true;
+      }
+    }
+    return holdsTarget;
   }
 
   private traverseQuestionnaire(qItem: Questionnaire | QuestionnaireItem, insideRepetition = false): void {
@@ -419,7 +477,7 @@ export class FhirPathExtensions {
   }
   public evaluateAllExpressions(questionnaireResponse: QuestionnaireResponse): QuestionnaireResponse {
     try {
-      return this.evaluateCalculatedExpressions(questionnaireResponse);
+      return this.withEnableWhenSettled(this.evaluateCalculatedExpressions(questionnaireResponse));
     } finally {
       this.evaluationCopy = undefined;
       this.responseIndex = undefined;
@@ -454,15 +512,12 @@ export class FhirPathExtensions {
 
   public collectRepetitions(questionnaireResponse: QuestionnaireResponse): Repetitions[] {
     const repetitions: Repetitions[] = [];
-    if (this.repetitionTargets.size === 0) return repetitions;
-    const response = structuredClone(questionnaireResponse);
     const walk = (qItems: QuestionnaireItem[], qrItems: QuestionnaireResponseItem[], parentPath: Path[]): void => {
       const siblingOrder = qItems.map(q => q.linkId);
       for (const qItem of qItems) {
         const occurrences = qrItems.filter(qrItem => qrItem.linkId === qItem.linkId);
         if (this.repetitionTargets.has(qItem.linkId)) {
-          const items = settleEnableWhen(this.questionnaire, qItem, occurrences, parentPath, response.item ?? []);
-          repetitions.push({ parentPath, linkId: qItem.linkId, items, siblingOrder });
+          repetitions.push({ parentPath, linkId: qItem.linkId, items: occurrences, siblingOrder });
           continue;
         }
         if (!qItem.item?.length) continue;
@@ -472,8 +527,32 @@ export class FhirPathExtensions {
         });
       }
     };
-    walk(this.questionnaire.item ?? [], response.item ?? [], []);
+    walk(this.questionnaire.item ?? [], questionnaireResponse.item ?? [], []);
     return repetitions;
+  }
+
+  private withEnableWhenSettled(questionnaireResponse: QuestionnaireResponse): QuestionnaireResponse {
+    if (this.settledTargets.size === 0) return questionnaireResponse;
+    const response = structuredClone(questionnaireResponse);
+    const responseItems = response.item ?? [];
+    const walk = (qItems: QuestionnaireItem[], lists: QuestionnaireResponseItem[][], parentPath: Path[]): void => {
+      for (const list of lists) {
+        for (const qItem of qItems) {
+          const occurrences = list.filter(qrItem => qrItem.linkId === qItem.linkId);
+          if (this.settledTargets.has(qItem.linkId)) {
+            const kept = settleEnableWhen(this.questionnaire, qItem, occurrences, parentPath, responseItems);
+            occurrences.filter(occurrence => !kept.includes(occurrence)).forEach(dropped => list.splice(list.indexOf(dropped), 1));
+            continue;
+          }
+          if (!this.holdsSettledTarget.has(qItem.linkId)) continue;
+          occurrences.forEach((occurrence, index) => {
+            walk(qItem.item ?? [], childLists(occurrence), [...parentPath, { linkId: qItem.linkId, ...(qItem.repeats && { index }) }]);
+          });
+        }
+      }
+    };
+    walk(this.questionnaire.item ?? [], [responseItems], []);
+    return response;
   }
 
   private getExpressionText(expressionExtension: Extension): string | undefined {

@@ -15,10 +15,13 @@ part of the public API and stay as they are. Internal names say repetition.
 - In `evaluateCalculatedExpressions` (pass 1), `selectRepetitionElements` evaluates the expression of each repetition context, and
   `buildRepetitions` builds its occurrences: it binds the repetition variable, walks the children with the same traversal as the rest of the
   response, takes a question's answers from `answersForElement`, and removes disabled answers with `withoutDisabledAnswers`.
-  `settleEnableWhen` then applies the form's `enableWhen` rule to the occurrences, on a clone of the response, so a repetition context that
-  is off, or an item deeper in a row that is off, is cleared before it is written.
-- `collectRepetitions` collects the occurrences from the result of pass 1, grouped by parent, as `Repetitions` objects. A repetition context
-  inside another is part of the outer one's occurrences and is not listed on its own.
+- At the end of pass 1, `evaluateAllExpressions` passes the result to `withEnableWhenSettled`, which applies the form's `enableWhen` rule to
+  the occurrences on a clone of the response (`settleEnableWhen`), so a repetition context that is off, or an item deeper in a row that is
+  off, is cleared before pass 2 reads the response and before it is written. Only repetition contexts with a condition on themselves, above
+  them or below them are settled (`settledTargets`, found when the engine is built). The repetition context's own condition is checked once
+  per parent; a condition inside a row is read in the row (`findInScopes`), and one outside it once per repetition context.
+- `collectRepetitions` collects the occurrences from the settled result of pass 1, grouped by parent, as `Repetitions` objects. A repetition
+  context inside another is part of the outer one's occurrences and is not listed on its own.
 - `calculateWithEngine` (`src/workers/helpers.ts`) returns them as `repetitions` next to the `answerPad`. `runFhirPathQrUpdater` dispatches
   `replaceItemCopiesAction` when they differ from the response, and the reducer replaces the occurrences under each parent with
   `applyRepetitions`. The answer pad cannot carry them: it maps a linkId to one answer list and writes that list to every occurrence.

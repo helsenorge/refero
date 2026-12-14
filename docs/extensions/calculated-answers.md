@@ -27,7 +27,8 @@ as many answers as it may hold; a copy (`cqf-expression`) gives every value. Whe
    [repetition contexts](sdf-item-repetition-context.md) are written first; then the repetition contexts are built against that response.
 2. **A response passed in** is used as it is until the person changes an answer.
 3. **After the person changes an answer**, a calculation runs (after a short pause, so typing does not start one per key):
-   1. Pass 1 evaluates every expression against the response as it was, builds the repetition contexts and gives a new response.
+   1. Pass 1 evaluates every expression against the response as it was, builds the repetition contexts, clears what `enableWhen` turns off
+      in them (see [enableWhen in repetitions](enableWhen-in-repetitions.md)) and gives a new response.
    2. Pass 2 evaluates the expressions of the items outside repetition contexts again, against the response from pass 1.
    3. refero writes the repetition contexts from pass 1 and the answers from pass 2, only where they differ from the response.
 

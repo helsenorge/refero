@@ -37,6 +37,7 @@ const medisin: QuestionnaireItem = {
     { linkId: 'medisin.navn', type: 'string' },
     { linkId: 'medisin.vis-dose', type: 'boolean' },
     { linkId: 'medisin.dose', type: 'string' },
+    { linkId: 'medisin.antall', type: 'decimal' },
   ],
 };
 const kopi: QuestionnaireItem = {
@@ -49,6 +50,24 @@ const kopi: QuestionnaireItem = {
   item: [
     { linkId: 'kopi.navn', type: 'string', readOnly: true, extension: fromRow('medisin.navn') },
     { linkId: 'kopi.vis-dose', type: 'boolean', readOnly: true, extension: fromRow('medisin.vis-dose') },
+    { linkId: 'kopi.antall', type: 'decimal', readOnly: true, extension: fromRow('medisin.antall') },
+    {
+      linkId: 'kopi.alle-navn',
+      type: 'string',
+      repeats: true,
+      readOnly: true,
+      extension: [
+        {
+          url: 'http://helsenorge.no/fhir/StructureDefinition/sdf-item-repetition-context',
+          valueExpression: {
+            language: 'text/fhirpath',
+            name: 'navn',
+            expression: "%resource.descendants().where(linkId='medisin.navn').answer.value",
+          },
+        },
+      ],
+      enableWhen: isTrue('kopi.vis-dose'),
+    },
     {
       linkId: 'kopi.detaljer',
       type: 'group',
@@ -70,27 +89,39 @@ const kopi: QuestionnaireItem = {
     },
   ],
 };
-const questionnaire: Questionnaire = { resourceType: 'Questionnaire', status: 'active', item: [visKopi, visEkstra, medisin, kopi] };
+const sum: QuestionnaireItem = {
+  linkId: 'sum',
+  type: 'decimal',
+  readOnly: true,
+  extension: [
+    {
+      url: 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression',
+      valueExpression: { language: 'text/fhirpath', expression: "%resource.descendants().where(linkId='kopi.antall').answer.value.sum()" },
+    },
+  ],
+};
+const questionnaire: Questionnaire = { resourceType: 'Questionnaire', status: 'active', item: [visKopi, visEkstra, medisin, kopi, sum] };
 
-const medisinRow = (navn: string, visDose: boolean, dose: string): QuestionnaireResponseItem => ({
+const medisinRow = (navn: string, visDose: boolean, dose: string, antall: number): QuestionnaireResponseItem => ({
   linkId: 'medisin',
   item: [
     { linkId: 'medisin.navn', answer: [{ valueString: navn }] },
     { linkId: 'medisin.vis-dose', answer: [{ valueBoolean: visDose }] },
     { linkId: 'medisin.dose', answer: [{ valueString: dose }] },
+    { linkId: 'medisin.antall', answer: [{ valueDecimal: antall }] },
   ],
 });
 
 function startResponse(answers: { visKopi: boolean; visEkstra: boolean }): QuestionnaireResponse {
   const generated = generateQuestionnaireResponse(questionnaire);
   if (!generated) throw new Error('no response');
-  const items = (generated.item ?? []).filter(item => item.linkId !== 'medisin' && item.linkId !== 'kopi');
+  const items = (generated.item ?? []).filter(item => !['medisin', 'kopi'].includes(item.linkId));
   const answered = items.map(item => {
     if (item.linkId === 'vis-kopi') return { ...item, answer: [{ valueBoolean: answers.visKopi }] };
     if (item.linkId === 'vis-ekstra') return { ...item, answer: [{ valueBoolean: answers.visEkstra }] };
     return item;
   });
-  return { ...generated, item: [...answered, medisinRow('Paracet', true, '1 g'), medisinRow('Ibux', false, '400 mg')] };
+  return { ...generated, item: [...answered, medisinRow('Paracet', true, '1 g', 1), medisinRow('Ibux', false, '400 mg', 2)] };
 }
 
 function createStore(response: QuestionnaireResponse): AppStore {
@@ -182,6 +213,13 @@ describe('A disabled item deeper in a repetition', () => {
     expect(occurrences(store, 'kopi').map(row => valuesIn(row, 'kopi.detaljer.dose'))).toEqual([['1 g'], []]);
   });
 
+  it('a repeating item that its condition turns off in a row keeps one empty occurrence there', async () => {
+    const store = await storeWith({ visKopi: true, visEkstra: true });
+    const perRow = occurrences(store, 'kopi').map(row => (row.item ?? []).filter(item => item.linkId === 'kopi.alle-navn'));
+
+    expect(perRow.map(items => items.map(item => item.answer?.[0]?.valueString))).toEqual([['Paracet', 'Ibux'], [undefined]]);
+  });
+
   it('a disabled child group loses the answers of its items in every row', async () => {
     const store = await storeWith({ visKopi: true, visEkstra: true });
     expect(occurrences(store, 'kopi').map(row => valuesIn(row, 'kopi.ekstra.navn'))).toEqual([['Paracet'], ['Ibux']]);
@@ -189,5 +227,46 @@ describe('A disabled item deeper in a repetition', () => {
     await answer(store, visEkstra, false);
     expect(occurrences(store, 'kopi').map(row => valuesIn(row, 'kopi.ekstra.navn'))).toEqual([[], []]);
     expect(occurrences(store, 'kopi').map(row => valuesIn(row, 'kopi.navn'))).toEqual([['Paracet'], ['Ibux']]);
+  });
+});
+
+describe('A calculation outside a disabled repetition context', () => {
+  const sumOf = (store: AppStore): unknown[] => occurrences(store, 'sum').flatMap(item => (item.answer ?? []).map(a => a.valueDecimal));
+
+  it('does not read the rows that enableWhen turns off', async () => {
+    const store = await storeWith({ visKopi: true, visEkstra: true });
+    expect(sumOf(store)).toEqual([3]);
+
+    await answer(store, visKopi, false);
+    expect(sumOf(store)).not.toContain(3);
+
+    await answer(store, visKopi, true);
+    expect(sumOf(store)).toEqual([3]);
+  });
+
+  it('does not read them in a new response either', () => {
+    const withInitial: Questionnaire = {
+      ...questionnaire,
+      item: questionnaire.item!.map(item =>
+        item.linkId === 'medisin'
+          ? {
+              ...item,
+              item: item.item!.map(child => (child.linkId === 'medisin.antall' ? { ...child, initial: [{ valueDecimal: 2 }] } : child)),
+            }
+          : item
+      ),
+    };
+    const sumAnswers = (q: Questionnaire): unknown[] =>
+      (generateQuestionnaireResponse(q)?.item ?? [])
+        .filter(item => item.linkId === 'sum')
+        .flatMap(item => (item.answer ?? []).map(a => a.valueDecimal));
+
+    expect(
+      sumAnswers({
+        ...withInitial,
+        item: withInitial.item!.map(item => (item.linkId === 'kopi' ? { ...item, enableWhen: undefined } : item)),
+      })
+    ).toEqual([2]);
+    expect(sumAnswers(withInitial)).not.toContain(2);
   });
 });
