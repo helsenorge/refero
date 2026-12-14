@@ -50,7 +50,6 @@ const SCREEN_LAYOUT: BreakpointConfig[] = [
  */
 const GTableView = ({
   linkId,
-  index,
   path,
   headerTag,
   pdf,
@@ -111,7 +110,7 @@ const GTableView = ({
   const items = useMemo(() => (item ? [item] : []), [item]);
 
   // A table without rows or columns is not shown.
-  if (!item || index > 0 || columns.length === 0 || rowCount === 0) {
+  if (!item || columns.length === 0 || rowCount === 0) {
     return null;
   }
 
