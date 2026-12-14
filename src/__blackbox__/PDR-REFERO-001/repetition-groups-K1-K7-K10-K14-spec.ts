@@ -193,6 +193,23 @@ describe('PDR-REFERO-001 K7: an empty result gives no repetitions', () => {
 
     expect(kopiOf(response)).toHaveLength(0);
   });
+
+  it('K7 (PDR-REFERO-001): a stored response with two kopi occurrences has none left after the calculation', async () => {
+    const q = questionnaireOf(
+      medisinItem(),
+      kopiGroup({ extension: [repetitionContext("%resource.descendants().where(linkId='finnes-ikke')")] })
+    );
+    const kopi = (tekst: string): QuestionnaireResponseItem => ({
+      linkId: 'kopi',
+      item: [{ linkId: 'kopi.tekst', answer: [{ valueString: tekst }] }],
+    });
+    const stored = withOccurrences(withMedisin(newResponse(q), MEDICINE_DATA), 'kopi', [kopi('Paracet'), kopi('Ibux')]);
+    expect(kopiOf(stored)).toHaveLength(2);
+
+    const response = await calculate(q, stored);
+
+    expect(kopiOf(response)).toHaveLength(0);
+  });
 });
 
 describe('PDR-REFERO-001 K10: without readOnly the extension is ignored', () => {

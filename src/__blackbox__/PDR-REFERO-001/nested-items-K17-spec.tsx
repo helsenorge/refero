@@ -1,18 +1,22 @@
 import '@/util/__tests__/defineFetch';
 import { renderReferoWithStore, screen } from '@test/test-utils.tsx';
 
-import type { Questionnaire } from 'fhir/r4';
+import type { Questionnaire, QuestionnaireResponseItem } from 'fhir/r4';
 
 import {
   ALL_MEDISIN,
+  MEDICINE_DATA,
   ROW_DOSE,
   ROW_NAVN,
   calculateWithMedisin,
   medisinItem,
+  newResponse,
   questionnaireOf,
   repetitionContext,
   sdcCalc,
   stateOf,
+  withMedisin,
+  withOccurrences,
 } from './fixtures';
 
 const q = (): Questionnaire =>
@@ -35,5 +39,21 @@ describe('PDR-REFERO-001 K17: the nested items of a repeating question are shown
     const shown = screen.queryAllByText(/^(Paracet|Ibux|1 g|400 mg)$/).map(element => element.textContent);
 
     expect(shown).toEqual(['Paracet', '1 g', 'Ibux', '400 mg']);
+  });
+
+  it('K17 (PDR-REFERO-001): a stored response where one alle-medisiner item holds both answers, each with its dose, shows the doses in the order of the answers, each once', async () => {
+    const questionnaire = q();
+    const answer = (navn: string, dose: string): NonNullable<QuestionnaireResponseItem['answer']>[number] => ({
+      valueString: navn,
+      item: [{ linkId: 'alle-medisiner.dose', answer: [{ valueString: dose }] }],
+    });
+    const response = withOccurrences(withMedisin(newResponse(questionnaire), MEDICINE_DATA), 'alle-medisiner', [
+      { linkId: 'alle-medisiner', answer: [answer('Paracet', '1 g'), answer('Ibux', '400 mg')] },
+    ]);
+    await renderReferoWithStore({ questionnaire, initialState: stateOf(questionnaire, response) });
+
+    const shown = screen.queryAllByText(/^(Paracet, Ibux|1 g|400 mg)$/).map(element => element.textContent);
+
+    expect(shown).toEqual(['Paracet, Ibux', '1 g', '400 mg']);
   });
 });

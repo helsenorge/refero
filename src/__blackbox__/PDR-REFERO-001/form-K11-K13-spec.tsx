@@ -16,7 +16,6 @@ import {
   questionnaireOf,
   repetitionContext,
   sdcCalc,
-  sdfCalc,
   readOnlyStringItem,
   stateOf,
   stringItem,
@@ -93,7 +92,7 @@ describe('PDR-REFERO-001 K13: a gtable goes to the right table', () => {
           extension: [repetitionContext(ALL_MEDISIN)],
           children: [
             readOnlyStringItem('kopi.navn', 'Navn (kopi)', [sdcCalc(ROW_NAVN)]),
-            stringItem('kopi.dose', 'Dose (kopi)', [sdfCalc(ROW_DOSE)]),
+            readOnlyStringItem('kopi.dose', 'Dose (kopi)', [sdcCalc(ROW_DOSE)]),
           ],
         }),
         extension: [gtableControl, repetitionContext(ALL_MEDISIN)],
@@ -113,13 +112,20 @@ describe('PDR-REFERO-001 K13: a gtable goes to the right table', () => {
   it('K13 (PDR-REFERO-001): the gtable with the extension is a table with one row per kopi occurrence, two for the medicine data', async () => {
     await showForm(twoGtables());
 
-    expect(bodyRows(tableWithHeader('Navn (kopi)'))).toHaveLength(2);
+    expect(bodyRows(tableWithHeader('Navn (kopi)'))).toEqual([
+      ['Paracet', '1 g'],
+      ['Ibux', '400 mg'],
+    ]);
   });
 
   it('K13 (PDR-REFERO-001): boundary value, three medisin give the gtable with the extension three rows, not a fixed count', async () => {
     await showForm(twoGtables(), [...MEDICINE_DATA, { navn: 'Pinex', dose: '500 mg' }]);
 
-    expect(bodyRows(tableWithHeader('Navn (kopi)'))).toHaveLength(3);
+    expect(bodyRows(tableWithHeader('Navn (kopi)'))).toEqual([
+      ['Paracet', '1 g'],
+      ['Ibux', '400 mg'],
+      ['Pinex', '500 mg'],
+    ]);
   });
 
   it('K13 (PDR-REFERO-001): the gtable without the extension is shown by the new table, one row whose cells hold the copied lists', async () => {
