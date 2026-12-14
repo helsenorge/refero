@@ -1,16 +1,18 @@
 # itemControl gtable
 
-**Canonical URL:** the extension is `http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl`, with the code `gtable`. The code is
-Helsenorge's own; it is not in HL7's `questionnaire-item-control` code system.
+**Canonical URL:** the extension is `http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl`, with the code `gtable` from HL7's
+code system `http://hl7.org/fhir/questionnaire-item-control` (FHIR R4, "Group Table").
 
-**Status and since:** the code is not in a FHIR profile; this page is the definition. Shown by the table view described here from 26.2.0.
+**Status and since:** the code is standard FHIR R4; how refero shows it is not in a FHIR profile, so this page is the definition. Shown by
+the table view described here from 26.2.0.
 
 **Context:** `Questionnaire.item` of type `group`.
 
 **Cardinality:** the itemControl extension 0..1 per item; refero reads the first. The code `gtable` in any of its codings.
 
 **Value:** `valueCodeableConcept` with a coding whose `code` is `gtable`. refero matches the code only, without the system and without
-regard to case. HN-Skjemabygger writes the system `http://hl7.org/fhir/ValueSet/questionnaire-item-control`.
+regard to case. The correct system is the CodeSystem `http://hl7.org/fhir/questionnaire-item-control`. The ValueSet URL
+`http://hl7.org/fhir/ValueSet/questionnaire-item-control`, which HN-Skjemabygger writes today, is accepted for older forms.
 
 **Applies only when** the item is a group. It does not need to repeat: a group that does not repeat is shown as a table with one row.
 
@@ -101,7 +103,8 @@ In 26.2.0, compared with 26.0.x:
 
 ## Written by HN-Skjemabygger
 
-- The itemControl extension with the coding `{ "system": "http://hl7.org/fhir/ValueSet/questionnaire-item-control", "code": "gtable" }`.
+- The itemControl extension with the coding `{ "system": "http://hl7.org/fhir/ValueSet/questionnaire-item-control", "code": "gtable" }`. It
+  should write the CodeSystem URL once HN-Skjema accepts it (see below).
 - Errors it reports: a gtable that does not repeat; a child without text; table codes on a group that is not a table; one sort code without
   the other.
 - A warning on an old gtable: no repetition context, and a column with a copy («Hent data fra felt»).
@@ -115,6 +118,8 @@ Not decided. Open questions:
 - Does the PDF sort the rows by the sort codes, or keep the order of the response?
 - How does the PDF show an old gtable, whose columns hold copied lists?
 - Does HN-Skjema accept the occurrences of an editable gtable up to `questionnaire-maxOccurs`, as for any repeating group?
+- HN-Skjema matches itemControl codes on the system and the code, and only knows the ValueSet URL. It must also accept the CodeSystem URL
+  `http://hl7.org/fhir/questionnaire-item-control` before HN-Skjemabygger can write it.
 
 ## Example
 
@@ -127,7 +132,7 @@ Not decided. Open questions:
   "extension": [
     {
       "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl",
-      "valueCodeableConcept": { "coding": [{ "system": "http://hl7.org/fhir/ValueSet/questionnaire-item-control", "code": "gtable" }] }
+      "valueCodeableConcept": { "coding": [{ "system": "http://hl7.org/fhir/questionnaire-item-control", "code": "gtable" }] }
     }
   ],
   "item": [
