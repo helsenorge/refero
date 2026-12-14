@@ -22,6 +22,8 @@ Note the two URL bases: the older extensions use `http://ehelse.no/fhir/Structur
 | enableWhen in repetitions                   | Not applicable                                                                                                            | [enableWhen-in-repetitions](enableWhen-in-repetitions.md)                           | Conditions on questions that occur several times.                                         |
 | sdf-minvalue, sdf-maxvalue                  | `http://ehelse.no/fhir/StructureDefinition/sdf-minvalue`, `http://ehelse.no/fhir/StructureDefinition/sdf-maxvalue`        | [sdf-minvalue-maxvalue](sdf-minvalue-maxvalue.md)                                   | Date limits; which variables they see.                                                    |
 
+How the code is organised is in [repetition-context-and-gtable.md](../repetition-context-and-gtable.md).
+
 ## Fields of a page
 
 Canonical URL, Status and since, Context, Cardinality, Value, Applies only when, Summary, Processing, Result per item type, Errors and edge
