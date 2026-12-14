@@ -29,7 +29,7 @@
   work as in the rest of the form. A question with `hidden` is not a column, and a question turned off by a condition on a question outside
   the group is left out as a column. A table without rows is not shown.
 - In a table a question leaves out its title, since the column header is the title, and keeps its label for screen readers with the row
-  number ("Navn, rad 2"). The table is named after the group. On screens 768 px and wider, a read-only table sits in a focusable region
+  number ("Navn, rad 2"). Its help button stays visible in a cell the person fills in. The table is named after the group. On screens 768 px and wider, a read-only table sits in a focusable region
   named after the table and scrolls sideways inside it when it is wider than the form, also on screens without touch, so the rest of the
   form stays in place. Below 768 px each row of a read-only table becomes label and value pairs, whatever the table's width. A table the
   person fills in, and the PDF view, keep the design system's `simpleConfig` as before: a scroll region would cut off a dropdown list under

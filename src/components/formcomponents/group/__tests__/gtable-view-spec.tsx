@@ -3,6 +3,7 @@ import { renderRefero, screen, waitFor, within } from '@test/test-utils.tsx';
 import type { Questionnaire, QuestionnaireItem } from 'fhir/r4';
 
 import { getResources } from '../../../../../preview/resources/referoResources';
+import commonStyles from '../../common-styles.module.css';
 
 // The gtable view: each cell has its column header as label (shown when the table becomes label/value pairs on small
 // screens), and an old gtable whose columns copy from the whole response is read-only, even where a copy column
@@ -41,6 +42,51 @@ const wideTable = (readOnly: boolean): Questionnaire => ({
 });
 
 describe('gtable view', () => {
+  it('keeps the help button of an editable cell visible, and only the label text for screen readers', async () => {
+    await render({
+      resourceType: 'Questionnaire',
+      status: 'draft',
+      item: [
+        {
+          linkId: 'tabell',
+          text: 'Tabell',
+          type: 'group',
+          repeats: true,
+          extension: [gtable],
+          item: [
+            {
+              linkId: 'tabell.navn',
+              text: 'Navn',
+              type: 'string',
+              item: [
+                {
+                  linkId: 'tabell.navn.hjelp',
+                  text: 'Hjelpetekst',
+                  type: 'text',
+                  extension: [
+                    {
+                      url: 'http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl',
+                      valueCodeableConcept: {
+                        coding: [{ system: 'http://hl7.org/fhir/ValueSet/questionnaire-item-control', code: 'help' }],
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const table = await screen.findByRole('table');
+    const textbox = within(table).getByRole('textbox', { name: 'Navn, rad 1' });
+    const cell = textbox.closest('td')!;
+    const helpButton = within(cell).getByRole('button');
+
+    expect(helpButton.closest(`.${commonStyles.visuallyHidden}`)).toBeNull();
+    expect(within(cell).getByText('Navn').closest(`.${commonStyles.visuallyHidden}`)).not.toBeNull();
+  });
+
   it('gives each cell its column header as label', async () => {
     await render({
       resourceType: 'Questionnaire',
