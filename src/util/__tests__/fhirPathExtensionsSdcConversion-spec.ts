@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Coding, Questionnaire, QuestionnaireItem, QuestionnaireResponse, QuestionnaireResponseItemAnswer, Reference } from 'fhir/r4';
+import type {
+  Attachment,
+  Coding,
+  Quantity,
+  Questionnaire,
+  QuestionnaireItem,
+  QuestionnaireResponse,
+  QuestionnaireResponseItemAnswer,
+  Reference,
+} from 'fhir/r4';
 
 import { runCalculators } from '@/workers/helpers';
 
@@ -11,6 +20,10 @@ const TEKST = "%resource.descendants().where(linkId='tekst').answer.value";
 const VALG = "%resource.descendants().where(linkId='kilde-valg').answer.value";
 const REFERANSE = "%resource.descendants().where(linkId='kilde-ref').answer.value";
 const PASIENT: Reference = { reference: 'Patient/1', display: 'Ola' };
+const KVANTUM = "%resource.descendants().where(linkId='kilde-vekt').answer.value";
+const VEKT: Quantity = { value: 70, unit: 'kg', system: 'http://unitsofmeasure.org', code: 'kg' };
+const VEDLEGG = "%resource.descendants().where(linkId='kilde-fil').answer.value";
+const FIL: Attachment = { contentType: 'application/pdf', title: 'brev.pdf', url: 'Binary/1' };
 
 type Target = Pick<QuestionnaireItem, 'type' | 'repeats'>;
 
@@ -30,6 +43,8 @@ function calculate(
       { linkId: 'tekst', text: 'Tekst', type: 'string' },
       { linkId: 'kilde-valg', text: 'Valg', type: 'choice' },
       { linkId: 'kilde-ref', text: 'Referanse', type: 'reference' },
+      { linkId: 'kilde-vekt', text: 'Vekt', type: 'quantity' },
+      { linkId: 'kilde-fil', text: 'Fil', type: 'attachment' },
       { linkId: 'mal', text: 'Mål', readOnly: true, extension: [extension], ...target },
     ],
   };
@@ -40,6 +55,8 @@ function calculate(
       { linkId: 'tekst', answer: [{ valueString: 'abc' }] },
       { linkId: 'kilde-valg', answer: [{ valueCoding: LAV }] },
       { linkId: 'kilde-ref', answer: [{ valueReference: PASIENT }] },
+      { linkId: 'kilde-vekt', answer: [{ valueQuantity: VEKT }] },
+      { linkId: 'kilde-fil', answer: [{ valueAttachment: FIL }] },
       { linkId: 'mal' },
     ],
   };
@@ -67,6 +84,7 @@ describe('An SDC calculated value that does not fit the item type gives no answe
     ['open-choice from a number', { type: 'open-choice' }, '5'],
     ['integer from a response item that holds text', { type: 'integer' }, "%resource.descendants().where(linkId='tekst')"],
     ['url from a number', { type: 'url' }, '5'],
+    ['attachment from text', { type: 'attachment' }, TEKST],
     ['url from a Reference', { type: 'url' }, REFERANSE],
     ['reference from text', { type: 'reference' }, TEKST],
     [
@@ -101,6 +119,8 @@ describe('An SDC calculated value that does not fit the item type gives no answe
       [{ valueString: 'abc' }],
     ],
     ['url from text', { type: 'url' }, "'https://helsenorge.no'", [{ valueUri: 'https://helsenorge.no' }]],
+    ['quantity from a Quantity', { type: 'quantity' }, KVANTUM, [{ valueQuantity: VEKT }]],
+    ['attachment from an Attachment', { type: 'attachment' }, VEDLEGG, [{ valueAttachment: FIL }]],
     ['reference from a Reference', { type: 'reference' }, REFERANSE, [{ valueReference: PASIENT }]],
     ['reference from a Coding keeps only the Reference fields', { type: 'reference' }, VALG, [{ valueReference: { display: 'Lav' } }]],
   ])('%s converts', (_name, target, expression, expected) => {
