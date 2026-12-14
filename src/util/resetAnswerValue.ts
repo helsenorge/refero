@@ -16,6 +16,8 @@ export function hasValueX(answer: QuestionnaireResponseItemAnswer): boolean {
     'valueCoding',
     'valueQuantity',
     'valueAttachment',
+    'valueUri',
+    'valueReference',
   ];
   return otherKeys.some(k => answer[k] !== undefined);
 }
@@ -51,6 +53,8 @@ export function nullAnswerValue(
     'valueCoding',
     'valueQuantity',
     'valueAttachment',
+    'valueUri',
+    'valueReference',
   ] as const;
 
   type ValueKey = (typeof valueKeys)[number];
@@ -118,6 +122,18 @@ export function nullAnswerValue(
       const init = initialAnswer?.valueAttachment;
       if (init !== undefined) out.valueAttachment = init;
       else delete out.valueAttachment;
+      break;
+    }
+    case 'valueUri': {
+      const init = initialAnswer?.valueUri;
+      if (init !== undefined) out.valueUri = init;
+      else delete out.valueUri;
+      break;
+    }
+    case 'valueReference': {
+      const init = initialAnswer?.valueReference;
+      if (init !== undefined) out.valueReference = init;
+      else delete out.valueReference;
       break;
     }
   }

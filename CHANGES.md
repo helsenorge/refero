@@ -34,6 +34,8 @@ The rules are defined in [docs/extensions](docs/extensions/README.md). Behaviour
   group at any depth that its condition turns off loses its answers. Before, the calculation wrote the rows and answers back after the reset
   had removed them, so the hidden values were submitted. A calculation outside the repetition context, such as a sum over its rows, does not
   read what is cleared. See [enableWhen in repetitions](docs/extensions/enableWhen-in-repetitions.md).
+- Fix: a `url` or `reference` answer is removed when `enableWhen` turns its item off, like answers of other types. Before, it stayed and was
+  submitted.
 - The peer dependency on `dompurify` is a range, `^3.4.17`, instead of an exact version. An app can then keep the 3.4 version it has, and
   does not have to install a new one together with refero. refero itself is still built and tested with the newest version.
 - Behaviour change: every group with `itemControl` `gtable` is shown by a new table view, one row per occurrence and one column per question
