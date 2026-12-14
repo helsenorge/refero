@@ -37,7 +37,8 @@
 - A group child of a gtable is a column. Its cell shows the group without its heading, since the column header names it, and its questions
   with their labels. A gtable inside a gtable gets its own table in each row, with that row's occurrences, as the pdf from HN-Skjema does.
   In a read-only table the cell is read-only, also a nested table and the buttons of a repeating group. A group column cannot be sorted on.
-  Before, a group child was not shown. `shouldValidate` takes an optional render context.
+  Before, a group child was not shown. `shouldValidate` takes an optional render context. A plugin that validates with
+  `usePluginValidation` is not validated in a read-only table either, as the built-in components.
 - Behaviour change: a gtable without a sort code is no longer sorted on screen. The rows keep the order of the response, as in the PDF. A
   sort code (`TableOrderingColum`, `TableOrderingFunctions`) still sorts, and the person can sort by clicking a column header. Dates, times
   and numbers are sorted as such in the new table.
