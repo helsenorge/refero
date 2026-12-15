@@ -1,3 +1,11 @@
+## 26.0.13
+
+- Fix: `enableWhen` on a question that repeats inside a group nested in another group checks every repetition. Before, only the first
+  repetition was checked, so an item turned off when only a later repetition had the answer. At the top level every repetition was already
+  checked. Inside a repetition on the item's own path only that repetition counts, as before.
+  This changes two cases in nested groups: with `enableBehavior: all`, a new empty repetition now turns the item off, and `exists = false`
+  is now met when any repetition is unanswered.
+
 ## 26.0.12
 
 - Fix: items nested under the answers of a question are shown and edited with the answer they belong to. Before, when one item held several
