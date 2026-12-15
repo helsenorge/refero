@@ -23,7 +23,7 @@ import { TIME_SEPARATOR } from '@/constants/dateTimeConstants';
 import ItemType, { type IItemType } from '@/constants/itemType';
 import { QuestionnaireItemEnableBehaviorCodes } from '@/types/fhirEnums';
 import { getQuestionnaireItemCodeValue } from '@/util/codingsystem';
-import { getCalculatedExpressionExtension, getCopyExtension } from '@/util/extension';
+import { getAnyCopyExtension, getCalculatedExpressionExtension, getCopyExpressionText } from '@/util/extension';
 import {
   type Path,
   enableWhenMatchesAnswer,
@@ -224,7 +224,7 @@ export const getValueIfDataReceiver = async (
   item: QuestionnaireItem,
   questionnaireResponse?: QuestionnaireResponse | null
 ): Promise<QuestionnaireResponseItemAnswer | QuestionnaireResponseItemAnswer[] | undefined> => {
-  const copyExtension = getCopyExtension(item);
+  const copyExtension = getAnyCopyExtension(item);
   const calculatedExpressionExtension = getCalculatedExpressionExtension(item);
   if (calculatedExpressionExtension) {
     if (questionnaireResponse) {
@@ -234,7 +234,8 @@ export const getValueIfDataReceiver = async (
     return undefined;
   }
   if (copyExtension) {
-    let result = await evaluateFhirpathExpressionToGetString(copyExtension, questionnaireResponse);
+    const expression = getCopyExpressionText(copyExtension);
+    let result = await evaluateFhirpathExpressionToGetString({ url: copyExtension.url, valueString: expression }, questionnaireResponse);
 
     if (getCalculatedExpressionExtension(item)) {
       result = result.map((m: { value: number }) => {

@@ -8,6 +8,7 @@ import type { PluginComponentProps } from '@/types/componentPlugin';
 import RenderDeleteButton from '../repeat/RenderDeleteButton';
 import RenderRepeatButton from '../repeat/RenderRepeatButton';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
+import { PluginRenderContext } from './PluginRenderContext';
 
 import { useExternalRenderContext } from '@/context/externalRender/useExternalRender';
 import { useGetAnswer } from '@/hooks/useGetAnswer';
@@ -59,7 +60,7 @@ export const PluginComponentWrapper = (props: PluginComponentWrapperProps): Reac
   // Reset form field when answer changes
   useResetFormField(idWithLinkIdAndItemIndex, answer);
 
-  const readOnly = isReadOnly(item);
+  const readOnly = isReadOnly(item, props.renderContext);
 
   // Plugin props - provides everything plugins need to render and handle value changes
   // Note: children is excluded from memoization since JSX children are new objects every render.
@@ -117,10 +118,12 @@ export const PluginComponentWrapper = (props: PluginComponentWrapperProps): Reac
   return (
     <div className="page_refero__component page_refero__component_plugin">
       <PluginErrorBoundary pluginName={PluginComponent.displayName || PluginComponent.name}>
-        <PluginComponent {...pluginProps}>
-          {repeatDeleteButtons}
-          {children && <div className="nested-fieldset nested-fieldset--full-height">{children}</div>}
-        </PluginComponent>
+        <PluginRenderContext.Provider value={props.renderContext}>
+          <PluginComponent {...pluginProps}>
+            {repeatDeleteButtons}
+            {children && <div className="nested-fieldset nested-fieldset--full-height">{children}</div>}
+          </PluginComponent>
+        </PluginRenderContext.Provider>
       </PluginErrorBoundary>
     </div>
   );

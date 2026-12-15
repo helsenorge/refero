@@ -43,11 +43,14 @@ export interface FhirPathCalculationOptions {
 
   /**
    * Which expression wins when an item carries both cqf-expression (copy) and
-   * sdf-calculatedExpression.
+   * a calculated expression (sdf-calculatedExpression or
+   * sdc-questionnaire-calculatedExpression).
    *
    * 'legacy': the two code paths disagree - calculateFhirScore prefers the
    * calculated expression while evaluateAllExpressions prefers the copy - so
-   * the result depends on which path produced it.
+   * the result depends on which path produced it. An item in an
+   * sdf-item-repetition-context row is not visited by calculateFhirScore, so
+   * evaluateAllExpressions prefers the calculated expression for it.
    *
    * 'copy-first' / 'calculated-first': the same rule in both paths.
    */

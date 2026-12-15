@@ -15,7 +15,7 @@ import type {
 
 import ItemType from '../constants/itemType';
 import { enableWhenMatches } from '../util/enableWhenMatcher';
-import { getMinOccursExtensionValue } from './extension';
+import { getMinOccursExtensionValue, isItemCopyTarget } from './extension';
 import { isOfTypeQuestionnaireResponseItem } from './typeguards';
 
 import { isRepeat } from '.';
@@ -635,7 +635,7 @@ export function createPathForItem(path?: Path[] | undefined, item?: Questionnair
 }
 
 export function shouldRenderDeleteButton(item?: QuestionnaireItem, index?: number): boolean {
-  if (!isRepeat(item)) {
+  if (!isRepeat(item) || isItemCopyTarget(item)) {
     return false;
   }
   if (index === 0) {

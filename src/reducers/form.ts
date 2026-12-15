@@ -43,14 +43,16 @@ import {
   type AnswerValuesItemPayload,
   type ResetAnswerValuePayload,
   resetAnswerValueAction,
+  replaceItemCopiesAction,
 } from '@/actions/newValue';
 import { syncQuestionnaireResponse } from '@/actions/syncQuestionnaireResponse';
 // import { runEnableWhen } from '@/calculators/runEnableWhen';
-import { pruneEmptyAnswers, resetAnswerValuePure, nullAnswerValue as nullAnswerValue_pure } from '@/calculators/runEnableWhen_new';
 import itemType from '@/constants/itemType';
 import { createQuestionnaireResponseAnswer } from '@/util/createQuestionnaireResponseAnswer';
 import { getMinOccursExtensionValue } from '@/util/extension';
+import { applyRepetitions, type Repetitions } from '@/util/FhirPathExtensions';
 import { isStringEmpty } from '@/util/index';
+import { pruneEmptyAnswers, resetAnswerValuePure, nullAnswerValue as nullAnswerValue_pure } from '@/util/resetAnswerValue';
 
 export interface FormData {
   Content: QuestionnaireResponse | null | undefined;
@@ -142,6 +144,9 @@ const formSlice = createSlice({
       })
       .addCase(resetAnswerValueAction, (state, action: PayloadAction<ResetAnswerValuePayload>) => {
         processResetAnswerValue(action.payload, state);
+      })
+      .addCase(replaceItemCopiesAction, (state, action: PayloadAction<Repetitions[]>) => {
+        processReplaceRepetitions(action.payload, state);
       });
   },
 });
@@ -167,6 +172,13 @@ function processResetAnswerValue(action: ResetAnswerValuePayload, state: Form): 
   }
 
   responseItem.answer = pruneEmptyAnswers(newAnswer);
+  return state;
+}
+
+function processReplaceRepetitions(repetitions: Repetitions[], state: Form): Form {
+  if (state.FormData.Content) {
+    applyRepetitions(state.FormData.Content, state.FormDefinition.Content, repetitions);
+  }
   return state;
 }
 

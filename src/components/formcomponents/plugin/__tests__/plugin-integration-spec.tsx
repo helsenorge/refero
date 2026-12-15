@@ -15,6 +15,7 @@ import { submitForm } from '../../../../../test/selectors';
 import { newIntegerValueAsync, newCodingValueAsync, removeCodingValueAsync } from '@/actions/newValue';
 import { maxValue, minValue, required } from '@/components/validation/rules';
 import { shouldValidate } from '@/components/validation/utils';
+import { usePluginValidation } from '@/hooks/usePluginValidation';
 
 const resources = {
   ...getResources(''),
@@ -638,3 +639,65 @@ const createWrapper = async (questionnaire: Questionnaire, props: Partial<Refero
     return renderRefero({ questionnaire, props: { ...props, resources } });
   });
 };
+
+const ValidatedIntegerPlugin = ({
+  item,
+  answer,
+  idWithLinkIdAndItemIndex,
+  pdf,
+  resources: pluginResources,
+}: PluginComponentProps): React.JSX.Element => {
+  const value = Array.isArray(answer) ? answer[0]?.valueInteger : answer?.valueInteger;
+  const { errorMessage, refCallback } = usePluginValidation({ item, idWithLinkIdAndItemIndex, pdf, resources: pluginResources, value });
+  return (
+    <div data-testid="validated-integer-plugin">
+      <input ref={refCallback} aria-label={item.text} />
+      {errorMessage && <span>{errorMessage}</span>}
+    </div>
+  );
+};
+
+describe('A plugin using usePluginValidation in a read-only gtable', () => {
+  const tableQuestionnaire = (readOnly: boolean): Questionnaire => ({
+    resourceType: 'Questionnaire',
+    status: 'active',
+    item: [
+      {
+        linkId: 'tabell',
+        type: 'group',
+        text: 'Tabell',
+        repeats: true,
+        readOnly,
+        extension: [
+          {
+            url: 'http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl',
+            valueCodeableConcept: { coding: [{ system: 'http://hl7.org/fhir/ValueSet/questionnaire-item-control', code: 'gtable' }] },
+          },
+        ],
+        item: [{ ...integerQuestionnaire.item![0], linkId: 'tabell.tall', required: true }],
+      },
+    ],
+  });
+  const validatedPlugin: ComponentPlugin = { ...integerPlugin, component: ValidatedIntegerPlugin };
+
+  it('does not block submit or show a required error', async () => {
+    const onSubmit = vi.fn();
+    await createWrapper(tableQuestionnaire(true), { componentPlugins: [validatedPlugin], onSubmit });
+    expect(screen.getByTestId('validated-integer-plugin')).toBeInTheDocument();
+
+    await submitForm();
+
+    expect(onSubmit).toHaveBeenCalled();
+    expect(screen.queryByText(resources.formRequiredErrorMessage)).not.toBeInTheDocument();
+  });
+
+  it('blocks submit in a gtable the person fills in', async () => {
+    const onSubmit = vi.fn();
+    await createWrapper(tableQuestionnaire(false), { componentPlugins: [validatedPlugin], onSubmit });
+
+    await submitForm();
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getAllByText(resources.formRequiredErrorMessage).length).toBeGreaterThan(0);
+  });
+});

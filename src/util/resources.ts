@@ -348,4 +348,6 @@ export interface Resources {
    * Alle påkrevde radioknapplister
    */
   formRequiredRadiobuttonList: string;
+  tableRow?: string;
+  tableActions?: string;
 }

@@ -1,4 +1,3 @@
-import type { TABLE_CODES_VALUES } from '../constants/tableTypes';
 import type { SidebarItem } from '../types/sidebar';
 import type { QuestionnaireItem, Extension, Element, Questionnaire, Coding } from 'fhir/r4';
 
@@ -6,6 +5,7 @@ import { Extensions } from '../constants/extensions';
 import itemControlConstants from '../constants/itemcontrol';
 import itemType from '../constants/itemType';
 import { PresentationButtonsType } from '../constants/presentationButtonsType';
+import { TableCodes, type TABLE_CODES_VALUES } from '../constants/tableTypes';
 import { getText } from '../util/index';
 import { hasCode, isTableCode } from './typeguards';
 
@@ -245,7 +245,18 @@ export function getQuestionnaireHiddenExtensionValue(item?: QuestionnaireItem): 
   return questionnaireHiddenExtension.valueBoolean;
 }
 
+export function isSdcCalculationAllowed(item?: QuestionnaireItem): boolean {
+  return item?.readOnly === true || getQuestionnaireHiddenExtensionValue(item) === true;
+}
+
 export function getCalculatedExpressionExtension(item?: QuestionnaireItem): Extension | undefined {
+  const sdcExtension = getExtension(Extensions.SDC_CALCULATED_EXPRESSION_URL, item);
+  if (sdcExtension?.valueExpression?.expression && isSdcCalculationAllowed(item)) {
+    return sdcExtension;
+  }
+  if (item?.type !== itemType.INTEGER && item?.type !== itemType.DECIMAL && item?.type !== itemType.QUANTITY) {
+    return;
+  }
   const calculatedExpressionExtension = getExtension(Extensions.CALCULATED_EXPRESSION_URL, item);
   if (
     !calculatedExpressionExtension ||
@@ -269,6 +280,36 @@ export function getCopyExtension(item?: QuestionnaireItem, useLegacyValueString:
     }
   }
   return extension;
+}
+
+export function getAnyCopyExtension(item?: QuestionnaireItem): Extension | undefined {
+  return getCopyExtension(item) ?? getCopyExtension(item, false);
+}
+
+export function getCopyExpressionText(extension?: Extension): string | undefined {
+  return extension?.valueString ?? extension?.valueExpression?.expression;
+}
+
+export function getRepetitionContextExtension(item?: QuestionnaireItem): Extension | undefined {
+  if (!item?.repeats || !item.readOnly) return undefined;
+  const extension = getExtension(Extensions.ITEM_REPETITION_CONTEXT_URL, item);
+  return extension?.valueExpression?.expression && extension.valueExpression.name ? extension : undefined;
+}
+
+export function getItemCopyVariableName(extension?: Extension): string {
+  return extension?.valueExpression?.name ?? 'row';
+}
+
+export function isItemCopyGroup(item?: QuestionnaireItem): boolean {
+  return item?.type === 'group' && !!getRepetitionContextExtension(item);
+}
+
+export function isGTableView(item?: QuestionnaireItem): boolean {
+  return item?.type === itemType.GROUP && getCodingTextTableValues(item).includes(TableCodes.gtable);
+}
+
+export function isItemCopyTarget(item?: QuestionnaireItem): boolean {
+  return !!getRepetitionContextExtension(item);
 }
 
 export function getHyperlinkExtensionValue(item?: QuestionnaireItem | Element | Questionnaire): number | undefined {

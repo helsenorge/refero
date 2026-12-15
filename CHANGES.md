@@ -1,3 +1,59 @@
+## 26.2.0
+
+The rules are defined in [docs/extensions](docs/extensions/README.md). Behaviour changes are compared with 26.0.x.
+
+- New extension `http://helsenorge.no/fhir/StructureDefinition/sdf-item-repetition-context`, a repetition context: a repeating, read-only
+  group or question gets one repetition per element its expression returns, and `Expression.name` names the variable each repetition sees,
+  for example `%row`. A question gets one item per element, with every answer of its element and its nested items under the first answer.
+  The person cannot add or delete the repetitions. See [sdf-item-repetition-context](docs/extensions/sdf-item-repetition-context.md) and
+  [expression variables](docs/extensions/expression-variables.md).
+- SDC `calculatedExpression` (`http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression`) is read on an item
+  that is `readOnly` or hidden (`questionnaire-hidden`), and there wins over `sdf-calculatedExpression`. A value that does not fit the item
+  type gives no answer, never a substitute. A `url` takes text, and a `reference` an object with `reference` or `display`. See
+  [sdc-questionnaire-calculatedExpression](docs/extensions/sdc-questionnaire-calculatedExpression.md).
+- Behaviour change: `sdf-calculatedExpression` is only evaluated on `integer`, `decimal` and `quantity`, and never sees a repetition
+  variable. Of 950 forms in Skjemadefinisjoner, none use it on other item types. See
+  [sdf-calculatedExpression](docs/extensions/sdf-calculatedExpression.md).
+- Behaviour change: a calculated value (SDC or sdf) gives every answer to a checkbox or a repeating item, and only the first to other items;
+  for open-choice the «Annet» coding is left out, so the free text is the answer. Before, refero wrote every value, which HN-Skjema cut to
+  one when the form was sent. `cqf-expression` still writes every value. See [calculated answers](docs/extensions/calculated-answers.md).
+- `cqf-expression` is also read in the `valueExpression` form, the one R4 defines. It is no longer evaluated on a group, which has no
+  answer. See [cqf-expression](docs/extensions/cqf-expression.md).
+- Fix: a read-only open-choice, and its PDF, shows an answer that is only free text (FHIR R4), not «Ikke besvart». Before, the text was only
+  shown together with the «Annet» coding, so a calculated «Annet» with text showed «Ikke besvart».
+- Fix: a calculated or copied quantity (SDC `calculatedExpression`, `sdf-calculatedExpression` or `cqf-expression`) on an item without a
+  `questionnaire-unit` no longer gets an empty `unit`, `system` and `code`, which is not valid FHIR. Each is left out when the unit does not
+  have it, as when the person fills in the quantity, so a unit with only a display gives only `unit`. Without a unit and a number, such as
+  for empty text, there is no answer instead of an empty `valueQuantity`.
+- Fix: a repetition context follows `enableWhen` like any other item. When its own condition turns it off, it keeps one occurrence (or
+  `minOccurs`) without values (a checkbox reads false, as everywhere in the form), and its rows come back from the source when the condition
+  turns it on again. In each row, a question or group at any depth that its condition turns off loses its answers. Before, the calculation
+  wrote the rows and answers back after the reset had removed them, so the hidden values were submitted. A calculation outside the
+  repetition context, such as a sum over its rows, does not read what is cleared. See
+  [enableWhen in repetitions](docs/extensions/enableWhen-in-repetitions.md).
+- Fix: a `url` or `reference` answer is removed when `enableWhen` turns its item off, like answers of other types. Before, it stayed and was
+  submitted.
+- Behaviour change: every group with `itemControl` `gtable` is shown by a new table view, one row per occurrence and one column per question
+  or group. The table is read-only and can be sorted when its rows come from a repetition context, and in the other cases the page lists;
+  otherwise the person fills in the rows, with buttons to add and delete them. Each cell is the item's own component, so `hidden`,
+  `enableWhen`, validation and value formatting work as in the rest of the form. Before, a group child was not shown. An old gtable (no
+  repetition context, columns that copy flat lists from the whole form) shows one read-only row with the copied lists in its cells, until
+  the form is migrated. The old table is no longer used. A gtable inside a gtable gets its own table in each row, with that row's
+  occurrences, as the PDF from HN-Skjema does. In a read-only table every cell is read-only, also a nested table and the buttons of a
+  repeating group. See [gtable](docs/extensions/itemControl-gtable.md).
+- In a table a question leaves out its title, since the column header is the title, and keeps its label for screen readers with the row
+  number ("Navn, rad 2"). Its help button stays visible in a cell the person fills in. The table is named after the group. On screens 768 px
+  and wider, a read-only table sits in a focusable region named after the table and scrolls sideways inside it when it is wider than the
+  form, also on screens without touch, so the rest of the form stays in place. Below 768 px each row of a read-only table becomes label and
+  value pairs, whatever the table's width. A table the person fills in, and the PDF view, keep the design system's `simpleConfig` as before:
+  a scroll region would cut off a dropdown list under the last row, and cannot be scrolled on paper. New optional resources: `tableRow`
+  ("rad") and `tableActions` ("Handlinger"). `shouldValidate` takes an optional render context. A plugin that validates with
+  `usePluginValidation` is not validated in a read-only table either, as the built-in components.
+- Behaviour change: a gtable without a sort code is no longer sorted on screen. The rows keep the order of the response, as in the PDF. The
+  sort codes (`TableOrderingColumn`, `TableOrderingFunctions`) sort a read-only table, and the person can sort it by clicking a column
+  header; a table the person fills in is not sorted. Dates, times and numbers are sorted as such. See
+  [table ordering](docs/extensions/table-ordering.md).
+
 ## 26.0.14
 
 - The peer dependency on `dompurify` is a range, `^3.4.17`, instead of an exact version. An app with 3.4.17 or later can keep the version it
