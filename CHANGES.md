@@ -1,3 +1,10 @@
+## 26.0.12
+
+- Fix: items nested under the answers of a question are shown and edited with the answer they belong to. Before, when one item held several
+  answers (FHIR R4), every answer showed the nested items of the first answer, and a change was written to the first answer's nested item.
+  The nested items of each answer also get their own field id, so a change under one answer no longer shows in another answer's field.
+  Not yet covered: under the second and later answers, a child of the nested item with `enableWhen` on that nested item stays hidden.
+
 ## 26.0.11
 
 - Fix: a calculated or copied question under a group that `enableWhen` turns off has no answer. Before, only the question's own condition
