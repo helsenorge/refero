@@ -1,3 +1,8 @@
+## 26.0.14
+
+- The peer dependency on `dompurify` is a range, `^3.4.17`, instead of an exact version. An app with 3.4.17 or later can keep the version it
+  has, and does not have to install a new one together with refero. The range also allows 3.5. refero is built and tested with 3.4.18.
+
 ## 26.0.13
 
 - Fix: `enableWhen` on a question that repeats inside a group nested in another group checks every repetition. Before, only the first
