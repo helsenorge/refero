@@ -19,11 +19,6 @@ The rules are defined in [docs/extensions](docs/extensions/README.md). Behaviour
   one when the form was sent. `cqf-expression` still writes every value. See [calculated answers](docs/extensions/calculated-answers.md).
 - `cqf-expression` is also read in the `valueExpression` form, the one R4 defines. It is no longer evaluated on a group, which has no
   answer. See [cqf-expression](docs/extensions/cqf-expression.md).
-- Behaviour change: an `enableWhen` on a question in a repeating group, checked from outside the group, counts every repetition, also when
-  the groups are inside another group. Before, only the first repetition counted there. With `enableBehavior` `all`, every repetition must
-  match. See [enableWhen in repetitions](docs/extensions/enableWhen-in-repetitions.md).
-- Fix: items nested under the answers of a question are shown and edited with the answer they belong to. Before, when one item held several
-  answers (FHIR R4), every answer showed the nested items of the first answer, and a change was written to the first answer's nested item.
 - Fix: a read-only open-choice, and its PDF, shows an answer that is only free text (FHIR R4), not «Ikke besvart». Before, the text was only
   shown together with the «Annet» coding, so a calculated «Annet» with text showed «Ikke besvart».
 - Fix: a calculated or copied quantity (SDC `calculatedExpression`, `sdf-calculatedExpression` or `cqf-expression`) on an item without a
@@ -38,8 +33,6 @@ The rules are defined in [docs/extensions](docs/extensions/README.md). Behaviour
   [enableWhen in repetitions](docs/extensions/enableWhen-in-repetitions.md).
 - Fix: a `url` or `reference` answer is removed when `enableWhen` turns its item off, like answers of other types. Before, it stayed and was
   submitted.
-- The peer dependency on `dompurify` is a range, `^3.4.17`, instead of an exact version. An app can then keep the 3.4 version it has, and
-  does not have to install a new one together with refero. refero itself is still built and tested with the newest version.
 - Behaviour change: every group with `itemControl` `gtable` is shown by a new table view, one row per occurrence and one column per question
   or group. The table is read-only and can be sorted when its rows come from a repetition context, and in the other cases the page lists;
   otherwise the person fills in the rows, with buttons to add and delete them. Each cell is the item's own component, so `hidden`,
@@ -60,6 +53,26 @@ The rules are defined in [docs/extensions](docs/extensions/README.md). Behaviour
   sort codes (`TableOrderingColumn`, `TableOrderingFunctions`) sort a read-only table, and the person can sort it by clicking a column
   header; a table the person fills in is not sorted. Dates, times and numbers are sorted as such. See
   [table ordering](docs/extensions/table-ordering.md).
+
+## 26.0.14
+
+- The peer dependency on `dompurify` is a range, `^3.4.17`, instead of an exact version. An app with 3.4.17 or later can keep the version it
+  has, and does not have to install a new one together with refero. The range also allows 3.5. refero is built and tested with 3.4.18.
+
+## 26.0.13
+
+- Fix: `enableWhen` on a question that repeats inside a group nested in another group checks every repetition. Before, only the first
+  repetition was checked, so an item turned off when only a later repetition had the answer. At the top level every repetition was already
+  checked. Inside a repetition on the item's own path only that repetition counts, as before.
+  This changes two cases in nested groups: with `enableBehavior: all`, a new empty repetition now turns the item off, and `exists = false`
+  is now met when any repetition is unanswered.
+
+## 26.0.12
+
+- Fix: items nested under the answers of a question are shown and edited with the answer they belong to. Before, when one item held several
+  answers (FHIR R4), every answer showed the nested items of the first answer, and a change was written to the first answer's nested item.
+  The nested items of each answer also get their own field id, so a change under one answer no longer shows in another answer's field.
+  Not yet covered: under the second and later answers, a child of the nested item with `enableWhen` on that nested item stays hidden.
 
 ## 26.0.11
 
